@@ -1,0 +1,3 @@
+[submodule "libcontinual"]
+	path = libcontinual
+	url = git@git.nju.edu.cn:pengze/LibContinual.git
