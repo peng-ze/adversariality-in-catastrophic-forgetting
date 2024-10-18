@@ -2,6 +2,8 @@
     "files.watcherExclude": {
         "**/__pycache__/**": true,
         "**/data/**": true,
-        "**/log/**": true
+        "**/log/**": true,
+        "**/reproduce/**": true,
+        "**/resources/**": true,
     }
 }
