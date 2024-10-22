@@ -5,3 +5,13 @@ logs
 log
 ***/hessian_spectrum.jpg
 *.pdf
+*.aux
+*.bbl
+*.blg
+*.brf
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.out
+*.log
