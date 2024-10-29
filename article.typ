@@ -320,6 +320,10 @@ To simplify the coefficients, we now set $sigma$:
 
 With explicit forms of $norm(gradc_2)^2$, we now can get rid of it.
 
+#TODO[
+  $gradc_2$ 里也包含 $C_2$，但是前面的步骤中把 $gradc_2$ 视为和 $C_2$ 无关，然后只把 $C_2$ 期望掉了。
+]
+
 === $ex(norm([W_(L:i:1)]_i correlation_2)^2)$
 
 $
