@@ -179,6 +179,10 @@ Such assumption is very practical as it is ubiquitous to use a new classifier he
   Each element in the classifier head $C_2$ is initialized by $cal(N)(0, sigma^2)$.
 ]<assumption:reinitialize_classifier>
 
+#TODO[
+  这一假设似乎并不能化简推理，反而会增加推理的复杂度，比如必须多算一步四节矩，产生了很多零碎的项
+]
+
 === $task_2$ is a Regression Task
 
 Softmax-ed cross entropy loss is very tedious to infer about.
