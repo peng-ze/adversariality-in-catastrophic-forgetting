@@ -1,7 +1,8 @@
-#import "templates/defs.typ": *
+#import "local.typ": *
 #set page(paper: "a4", margin: 1.5cm)
 #set heading(numbering: "1.")
 #let default_fonts=("Source Han Serif SC", "Source Han Sans SC", )
+#show math.equation: set block(breakable: true)
 
 #align(center)[
   #set text(size: 18pt)
@@ -9,29 +10,6 @@
 ]
 
 = Preliminary
-
-#let Xs=$cal(X)$
-#let Ys=$cal(Y)$
-#let input=$vec(x)$
-#let Input=$vec(X)$
-#let models=$cal(F)$
-#let task=$T$
-#let param=$vec(theta)$
-#let loss=$ell$
-#let Loss=$hat(cal(L))$
-#let tLoss(task-index, parameter)=$Loss_(#task-index)(#parameter)$
-#let grad = $nabla$
-#let representation=$vec(z)$
-#let repr=representation
-#let Fisher=$F$
-#let correlation = $vec(r)$
-#let class = $vec(c)$
-#let noise = $vec(xi)$
-
-#let hint(x) = text(fill: gray)[$(#x) quad$]
-#let wrt = [w.r.t.]
-#let ie = [i.e., ]
-
 
 - Sample:
   - Sample and its space:  $input in Xs$
@@ -155,27 +133,6 @@ $
   :=& ex(p: Input_k ~ task_k\, Y'~f(Input_k; param),grad_param log p(Y'|Input_k; param) grad_param log p(Y'|Input_k; param)^top).
   =&  ex([W_(L:i:1)]_i correlation'_k correlation'^top_k [W_(L:i:1)]_i^top).
 $
-// Focusing on the outer product, we have
-// $
-      // grad_param log p(y|input; param) grad_param log p(y|input; param)^top
-  // :=& grad_param loss(param, input, y) grad_param loss(param, input, y)^top\
-  // =&  [(W_(L:i+1)^top gradz) kronecker (W_(i-1:1) input)]_i times [(W_(L:j+1)^top gradz) kronecker (W_(j-1:1) input)]_j^top\
-  // =&  [((W_(L:i+1)^top gradz) kronecker (W_(i-1:1) input)) times ((W_(L:j+1)^top gradz) kronecker (W_(j-1:1) input))^top]_(i, j)\
-// hint((A kronecker B)^top = A^top kronecker B^top)
-  // =&  [((W_(L:i+1)^top gradz) kronecker (W_(i-1:1) input)) times ((W_(L:j+1)^top gradz)^top kronecker (W_(j-1:1) input)^top)]_(i, j)\
-// hint((A kronecker B)(C kronecker D) = (A C) kronecker (B D))
-  // =&  [((W_(L:i+1)^top gradz)  (W_(L:j+1)^top gradz)^top) kronecker ( (W_(i-1:1) input)(W_(j-1:1) input)^top)]_(i, j)\
-  // =&  [(W_(L:i+1)^top gradz gradz^top W_(L:j+1)) kronecker ( W_(i-1:1) input input^top W_(j-1:1)^top)]_(i, j)\
-// $
-
-// For a $T_1$ sample $(input_1, y_1')$ and a $T_2$ sample $(input_2, y_2)$, multiplying the old Fisher instance outer product and the new gradient, we have
-// $
-  // & (grad_param log p(y'_1|input_1; param) grad_param log p(y'_1|input_1; param)^top times grad_param ell(param, input_2, y_2))_i\
-  // =& sum_j ((W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1) input_1)) times ((W_(L:j+1)^top gradz_1) kronecker (W_(j-1:1) input_1))^top times ((W_(L:j+1)^top gradz_2) kronecker (W_(j-1:1) input_2))\ 
-  // =& sum_j ((W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1) input_1)) times ((W_(L:j+1)^top gradz_1)^top kronecker (W_(j-1:1) input_1)^top) times ((W_(L:j+1)^top gradz_2) kronecker (W_(j-1:1) input_2))\ 
-  // =& sum_j ((W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1) input_1)) times ((W_(L:j+1)^top gradz_1)^top (W_(L:j+1)^top gradz_2)) kronecker ((W_(j-1:1) input_1)^top (W_(j-1:1) input_2))\ 
-  // =& sum_j inner(W_(L:j+1)^top gradz_1, W_(L:j+1)^top gradz_2) dot inner(W_(j-1:1) input_1,W_(j-1, 1) input_2) dot ((W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1) input_1)) \ 
-// $
 
 = Intuition
 
@@ -200,7 +157,7 @@ Therefore, the following different settings use different assumptions to avoid s
 
 Computing the alignment metric:
 $
-  d dot (ex(nabla loss_2^top Fisher_1 nabla loss_2)) / (trace(Fisher_1) dot  ex(norm(nabla loss_2)^2))
+  d dot (ex(p: (input_2, y_2)\, C_2,nabla loss_2^top Fisher_1 nabla loss_2)) / (trace(Fisher_1) dot  ex(p: (input_2, y_2)\, C_2, norm(nabla loss_2)^2))
   =&  d dot (ex(correlation_2^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i correlation_1 correlation_1^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i correlation_2)) / (trace([W_(L:i:1)] correlation_1 correlation_1^top [W_(L:i:1)]_i^top) dot  ex(norm([W_(L:i:1)]_i correlation_2)^2))\
   =&  d dot (ex(inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)^2)) / (norm([W_(L:i:1)] correlation_1)^2 dot  ex(norm([W_(L:i:1)]_i correlation_2)^2))\
 $
@@ -208,7 +165,53 @@ $
 We assume that the classifier head $C$ is reinitialized when training on $task_2$ such that each element is I.I.D. drawn from $cal(N)(0, sigma^2)$.
 We denote standard Gaussian vector by $noise ~ cal(N)(0, I)$. We may indicate independent copies by sub- or super-scripts without explicit declaration.
 
-== $ex(norm([W_(L:i:1)]_i correlation_2)^2)$
+== Assumptions
+
+Reader is recommanded to read the following subsections first to see where and why these assumptions are needed.
+
+=== Randomly Initialized Classifier Head for $task_2$
+
+We do not dive into the training of $task_1$, therefore we know little about $C_1$ at the end of $task_1$.
+To bypass such limitations, we assume the classifier head is freshly initialized for $task_2$. Such assumption has an extra benefit that each element in $class_2 := C_2 repr_2$ is now identically and independent distributed.
+Such assumption is very practical as it is ubiquitous to use a new classifier head for each task.
+
+#assumption[
+  Each element in the classifier head $C_2$ is initialized by $cal(N)(0, sigma^2)$.
+]<assumption:reinitialize_classifier>
+
+=== $task_2$ is a Regression Task
+
+Softmax-ed cross entropy loss is very tedious to infer about.
+Therefore, we use a simpler MSE loss for $task_2$.
+
+#assumption[
+  The loss of $task_2$ is MSE, #ie $loss_2(param, input_2, y_2) := 1/2 norm(class_2 - onehot)^2$.
+]<assumption:task2_is_regression>
+#lemma[
+  $gradc_2 = class_2 - onehot = C_2 repr_2 - onehot = C_2 W_(L:1) input_2 - onehot$
+]
+
+Be noted that $task_1$ still uses cross entropy loss so that we can still approximate Hessians using Fishers.
+
+=== Random Construction of $task_2$
+
+#assumption[
+  $input_2 ~ cal(N)(0, I_(dim input_2))$ and $y_2 ~ U[Ys]$.
+]<assumption:task2>
+
+Such assumption can be satisfied in the following less randomized setting:
++ Pick any input-normalized dataset ${(hat(vec(x)), hat(y))}$
++ Randomly re-map the labels
++ Randomly rotate and scale the inputs:
+  + Generate a random orthogonal matrix $R$ and a scalar $s ~ cal(N)(0, sigma'^2)$, where $sigma'$ is suitably selected
+  + Set $input_2 = s dot R times hat(vec(x))$
+Then as long as we only care about the expected alignment of *single* $task_2$ samples, the above setting is equivalent to Gaussian sample assumption.
+
+Such assumption/sample-randomization ensures that $task_2$ is not too adversarial against the alignment, allowing us to avoid the worst cases and focus on the average cases.
+This average case tightly sticks to our goal because the random $task_2$ has nothing to do with $task_1$, corresponding to the inter-task alignment's emphasis on the task-irrelevance. 
+
+
+== $ex(p: (input_2, y_2)\, C_2 ,norm([W_(L:i:1)]_i correlation_2)^2)$
 
 $
   ex(norm([W_(L:i:1)]_i correlation_2)^2)
@@ -222,20 +225,56 @@ $
   =&  sum_i ex((gradc_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)).
 $
 
-Note that although $C$ is independent of everything else, $gradc_2$ is dependent on $input_2$.
-Since $C$'s elements are Gaussian, we have $C^top gradc_2$ is also Gaussian *given $input_2$*:
-$
-  C_2^top gradc_2 | input_2 = sigma norm(gradc_2) dot noise | input_2
-$
-Therefore, we have
+Now we need explicit forms of $gradc_2$. Here comes @assumption:task2_is_regression. According to it, we have
 $
   ex(norm([W_(L:i:1)]_i correlation_2)^2)
-  =&  sum_i ex(sigma^2 norm(gradc_2)^2 dot (noise W_(L:i+1)  W_(L:i+1)^top noise) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
-  =&  sum_i ex(sigma^2 norm(gradc_2)^2 dot trace(W_(L:i+1) W_(L:i+1)^top) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
-  =&  sigma^2 dot ex(norm(gradc_2)^2 dot input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)\
-  =&  sigma^2 dot trace(
-      sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1) dot ex(norm(gradc_2)^2 input_2 input_2^top) 
-  )
+  =&  sum_i ex(((C_2 repr_2 - onehot)^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top (C_2 repr_2 - onehot)) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
+  =&  
+        sum_i ex((onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top onehot) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
+    &-  2 sum_i ex((onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 repr_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
+    &+  sum_i ex(((C_2 repr_2)^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 repr_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
+  =&  
+        sum_i ex(p: (input_2, y_2), onehot^top ex(p: C_2,  C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top) onehot dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
+    &-  2 sum_i ex(p: (input_2, y_2), onehot^top ex(p: C_2,  C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2) repr_2 dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
+    &+  sum_i ex(p: (input_2, y_2), repr_2^top ex(p: C_2, C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2) repr_2 dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
+$
+Since $ex(p: C_2,  C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2)$ is a third-order moment of a Gaussian random matrix, by @lemma:third_moment, we have $ex(p: C_2,  C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2) = 0$ and by @lemma:second_moment,@lemma:forth_moment, we further have
+$
+  &ex(norm([W_(L:i:1)]_i correlation_2)^2)\
+  =&  
+        sum_i ex(onehot^top sigma^2 trace(W_(L:i+1) W_(L:i+1)^top) I onehot dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
+    &+  sum_i ex(repr_2^top sigma^4 (trace(I_(dim class_2))^2 W_(L:i+1) W_(L:i+1)^top + trace(I_(dim class_2)) W_(L:i+1) W_(L:i+1)^top + trace(I_(dim class_2)) trace(W_(L:i+1) W_(L:i+1)^top) I_(dim repr)) repr_2 \
+      &quad quad dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
+  =& sigma^2 sum_i norm(W_(L:i+1))^2 ex(norm(W_(i-1:1) input_2)^2)
+    + sigma^4 size(Ys) sum_i ex( ((size(Ys) + 1) norm(W_(L:i+1)^top repr_2)^2 + norm(W_(L:i+1))^2 norm(repr_2)^2 ) dot norm(W_(i-1:1) input_2)^2)\ 
+$
+
+Now we refer to @assumption:task2, and compute the exact value of the above expression.
+For the first term, we have
+$
+  sum_i norm(W_(L:i+1))^2 ex(norm(W_(i-1:1) input_2)^2)
+  =&  sum_i norm(W_(L:i+1))^2 ex(input_2^top W_(i-1:1)^top W_(i-1:1) input_2)
+  =   sum_i norm(W_(L:i+1))^2 trace(W_(i-1:1)^top W_(i-1:1))\
+  =&  sum_i norm(W_(L:i+1))^2 norm(W_(i-1:1))^2.
+$
+For the second term, we have
+$
+  sum_i ex(((size(Ys) + 1) norm(W_(L:i+1)^top repr_2)^2) dot norm(W_(i-1:1) input_2)^2)
+  =&  (size(Ys) + 1) sum_i ex(norm(W_(L:i+1)^top W_(L:1) input_2)^2 norm(W_(i-1:1) input_2)^2)\
+  =&  (size(Ys) + 1) sum_i ex(input_2^top W_(L:1)^top W_(L:i+1) W_(L:i+1)^top W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2)\
+  #hint[@lemma:forth_moment]
+  =&  (size(Ys) + 1) sum_i (trace(W_(L:1)^top W_(L:i+1) W_(L:i+1)^top W_(L:1)) trace(W_(i-1:1)^top W_(i-1:1)) \
+    &quad quad quad quad quad quad+ 2 trace(W_(L:1)^top W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1)))\
+  =&  (size(Ys) + 1) sum_i (norm(W_(L:i+1)^top W_(L:1))^2 norm(W_(i-1:1))^2 + 2 norm(W_(i-1:1) W_(L:1)^top W_(L:i+1))^2).
+$
+For the third term, we have
+$
+  sum_i ex( (norm(W_(L:i+1))^2 norm(repr_2)^2 ) dot norm(W_(i-1:1) input_2)^2)
+  =&  sum_i norm(W_(L:i+1))^2 dot ex(norm(W_(L:1) input_2)^2 dot norm(W_(i-1:1) input_2)^2)\
+  =&  sum_i norm(W_(L:i+1))^2 dot ex(input_2^top W_(L:1)^top W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2)\
+  #hint[@lemma:forth_moment]
+  =&  sum_i norm(W_(L:i+1))^2 dot (trace(W_(L:1)^top W_(L:1)) trace(W_(i-1:1)^top W_(i-1:1)) + 2 trace(W_(L:1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1)))\
+  =&  sum_i norm(W_(L:i+1))^2 dot (norm(W_(L:1))^2 norm(W_(i-1:1))^2 + 2 norm(W_(L:1) W_(i-1:1)^top)^2)\
 $
 
 == $ex(inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)^2)$
@@ -259,135 +298,51 @@ Putting the inner product into the expected square, we have
 $
   &ex(inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)^2)\
   =& ex((sum_i (gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2))^2)\
-  =&  sum_i ex(gradc_2^top C_2  W_(L:i+1)  W_(L:i+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2 dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2)^2)\
-    +&  2 sum_(i<j) ex(gradc_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2 dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
+  =&  sum_(i, j) ex(gradc_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2 dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
 $
 
-For the first term, just like the last subsection, we have
+Given $(input_2, y_2)$, we have
 $
-  &sum_i ex(gradc_2^top C_2  W_(L:i+1)  W_(L:i+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2 dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2)^2)\
-  =&  sigma^2 dot sum_i ex(noise^top W_(L:i+1)  W_(L:i+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top noise dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2)^2 dot norm(gradc_2)^2)\
-  =&  sigma^2 dot sum_i ex(trace(W_(L:i+1)  W_(L:i+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2)^2 dot norm(gradc_2)^2)\
-  =&  sigma^2 dot sum_i norm(W_(L:i+1)  W_(L:i+1)^top gradz_1)^2 dot  ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2)^2 dot norm(gradc_2)^2)\
+  &   ex(p: C_2, (sum_i (gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2))^2)\
+  =&  ex(p: C_2, (sum_i (underbrace(gradz_1^top  W_(L:i+1)  W_(L:i+1)^top, := vec(a)_i^top) C_2^top (C_2 repr_2 - onehot)) dot underbrace((input_1^top W_(i-1:1)^top W_(i-1:1) input_2), := k_i))^2)\
+  =&  ex(p: C_2, (underbrace(sum_i k_i dot vec(a)_i^top, := vec(sigma)^top) C_2^top (C_2 repr_2 - onehot))^2) = ex(p: C_2, (vec(sigma)^top C_2^top (C_2 repr_2 - onehot))^2)\
+  =&  ex((vec(sigma)^top C_2^top C_2 repr_2)^2) - 2 underbrace(ex((vec(sigma)^top C_2^top C_2 repr_2) dot (vec(sigma)^top C_2^top onehot)), #hint[third-order momentum]=0) + ex((vec(sigma)^top C_2^top onehot)^2)\
+  =&  vec(sigma)^top ex(C_2^top C_2 repr_2 repr_2^top C_2^top C_2) vec(sigma) + vec(sigma)^top ex(C_2^top C_2 onehot onehot^top C_2^top C_2) vec(sigma)\
+  =&  vec(sigma)^top ex(C_2^top C_2 (repr_2 repr_2^top + onehot onehot^top) C_2^top C_2) vec(sigma)\
+  #hint[forth-order momentum]
+  =&  sigma^4 size(Ys) vec(sigma)^top ((size(Ys) + 1) (repr_2 repr_2^top + onehot onehot^top) + (norm(repr_2)^2 + 1) I) vec(sigma)\
 $
-And the second term:
+Further taking expectation over $y_2$ leads to
 $
-  &2 sum_(i<j) ex(gradc_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2 dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
-  =& 2 sigma^2 sum_(i<j) ex(noise^top  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top noise dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot norm(gradc_2)^2)\
-  =& 2 sigma^2 sum_(i<j) trace(W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top) dot ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot norm(gradc_2)^2)\
-$
-
-== Correlation between $norm(gradc_2)^2$ and $input_2$
-
-In the above subsections, the correlation between $input_2$ and $norm(gradc_2)^2$ becomes important.
-
-To make the correlation feasible, we assume the new task is in fact regression:
-#assumption[
-  Assume the loss of $task_2$ is MSE, #ie $loss_2 (param, input_2, y_2) := norm(class_2 - vec(e)_(y_2))^2$.
-]
-
-As a result, 
-$
-  norm(gradc_2)^2
-  =&  norm(2 (class_2 - vec(e)_(y_2)))^2
-  =&  4 norm(class_2 - vec(e)_(y_2))^2
-  =&  4 (norm(vec(e)_(y_2))^2 - 2 inner(C_2 repr_2, vec(e)_(y_2)) + norm(C_2 repr_2)^2).
-$
-By centeredness of $C_2$, we have
-$
-  1/4 ex(norm(gradc_2)^2 | input_2)
-  =& 1 + ex(norm(C_2 repr_2)^2).
-$
-Also by Gaussianity of $C_2$, we have $(C_2 repr_2)_i | input_2 = sigma norm(repr_2) dot xi_i | input_2$ and $C_2 repr_2 | input_2 = sigma norm(repr_2) dot noise$, leading to
-$
-  ex(norm(gradc_2)^2 | input_2)
-  =&  4 (1 + sigma^2 norm(repr_2)^2 dim repr)
-  =&  4 (1 + sigma^2 norm(W_(L:1) input_2)^2 dot dim repr)
+  & ex(p: C_2\, y_2, (sum_i (gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2))^2)\
+  =&  sigma^4 size(Ys) vec(sigma)^top ((size(Ys) + 1) (repr_2 repr_2^top + 1/size(Ys) I) + (norm(repr_2)^2 + 1) I) vec(sigma)\
+  =&  sigma^4 size(Ys) ((size(Ys) + 1) (inner(vec(sigma), repr_2)^2 + norm(vec(sigma))^2/size(Ys)) + (norm(repr_2)^2 + 1) norm(vec(sigma))^2)\
+  =&  sigma^4 (
+    sys (sys + 1) dot inner(vec(sigma), repr_2)^2 + (sys + 2) dot norm(vec(sigma))^2 + sys dot norm(repr_2)^2 dot norm(vec(sigma))^2 
+  )
 $
 
-To simplify the coefficients, we now set $sigma$:
-#assumption[
-  $C_2$ is initialized by Kaiming or Xavier initialization with the fan-in mode, #ie
-  $
-    sigma^2 = 1/(dim repr_2).
-  $
-]
-#assumption[
-  Also assume $input_2 ~ cal(N)(0, I)$.
-]
-
-== Getting rid of $norm(gradc_2)^2$
-
-With explicit forms of $norm(gradc_2)^2$, we now can get rid of it.
-
-#TODO[
-  $gradc_2$ 里也包含 $C_2$，但是前面的步骤中把 $gradc_2$ 视为和 $C_2$ 无关，然后只把 $C_2$ 期望掉了。
-]
-
-=== $ex(norm([W_(L:i:1)]_i correlation_2)^2)$
+Now taking expectation over $input_2$ leads to the following results:
++ 
++
++
 
 $
-  &ex(norm([W_(L:i:1)]_i correlation_2)^2)\
-  =&  sigma^2 dot ex(norm(gradc_2)^2 dot input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)\
-  =&  sigma^2 dot ex(4 (1 + sigma^2 norm(W_(L:1) input_2)^2 dot dim repr) dot input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)\
-  =&  4 sigma^2 dot ex(input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2) + 4 sigma^4 dim repr dot ex(norm(W_(L:1) input_2)^2 dot input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)
-$
-
-The first term can be simplified as
-$
-  ex(input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)
-  =&  trace(sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))
-  =&  sum_i norm(W_(L:i+1))^2 norm(W_(i-1:1))^2
-$
-
-The second term can be written as
-$
-  &ex(norm(W_(L:1) input_2)^2 dot input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)\
-  =& ex(input_2^top W_(L:1)^top W_(L:1) input_2 input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2),
-$
-which is a weighted fourth-order moment of Gaussian matrix $input_2$. By @lemma:moments with $A = W_(L:1)^top W_(L:1), B = I_1, C = sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1)$, we have 
-$
-  &ex(norm(W_(L:1) input_2)^2 dot input_2^top (sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))input_2)\
-  =&  trace(W_(L:1)^top W_(L:1)) trace(sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1)) + 2 trace(W_(L:1)^top W_(L:1) sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))\
-  =&  norm(W_(L:1))^2 sum_i norm(W_(L:i+1))^2 norm(W_(i-1:1))^2 + 2 trace(W_(L:1)^top W_(L:1) sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))\
-$
-
-Then we have
-$
-  &ex(norm([W_(L:i:1)]_i correlation_2)^2)\
-  =&  4 sigma^2 dot sum_i norm(W_(L:i+1))^2 norm(W_(i-1:1))^2 + 4 sigma^2 dot norm(W_(L:1))^2 sum_i norm(W_(L:i+1))^2 norm(W_(i-1:1))^2 + 8 sigma^2 trace(W_(L:1)^top W_(L:1) sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))\
-  =&  4 sigma^2 dot (norm(W_(L:1))^2 + 1) sum_i norm(W_(L:i+1))^2 norm(W_(i-1:1))^2 + 8 sigma^2 trace(W_(L:1)^top W_(L:1) sum_i norm(W_(L:i+1))^2 W_(i-1:1)^top W_(i-1:1))\
-$
-
-=== $ex(inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)^2)$
-
-Previous computations for this term leaves two subterms. Here we focus on the subterm involving both $i$ and $j$. For the subterm only involving $i$, we can simply set $j = i$.
-
-$
-  &ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot norm(gradc_2)^2)\
-  =& 4 dot ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot  (1 + norm(W_(L:1) input_2)^2)) \ 
-  =& 4 inner(W_(i-1:1)^top W_(i-1:1) input_1, W_(j-1:1)^top W_(j-1:1) input_2) + 4 dot ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot norm(W_(L:1) input_2)^2),
-$
-among which, we have
-$
-  & ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot norm(W_(L:1) input_2)^2)\
-  =&ex(input_2^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) input_2 input_2^top W_(L:1)^top W_(L:1) input_2)\
-  =&  trace(W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1)) trace(W_(L:1)^top W_(L:1))
-    + 2trace(W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) W_(L:1)^top W_(L:1))\
-  =&  inner(W_(i-1:1)^top W_(i-1:1) input_1, W_(j-1:1)^top W_(j-1:1) input_1) norm(W_(L:1))^2
-    +  2 inner(W_(L:1) W_(j-1:1)^top W_(j-1:1) input_1,  W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1)
-$
-Summing up the subsubterms, we have
-$
-  & ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2) dot norm(gradc_2)^2)\
-  =&  4 (norm(W_(L:1))^2 + 1)inner(W_(i-1:1)^top W_(i-1:1) input_1, W_(j-1:1)^top W_(j-1:1) input_1)
-    +  8 inner(W_(L:1) W_(j-1:1)^top W_(j-1:1) input_1,  W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1).
-$
-When $i = j$, we have
-$
-  ex((input_1^top W_(i-1:1)^top W_(i-1:1) input_2)^2 dot norm(gradc_2)^2)
-  =&  4 (norm(W_(L:1))^2 + 1) norm(W_(i-1:1)^top W_(i-1:1) input_1)^2
-    +  8 norm(W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1)^2
+  &ex(p: C_2, gradc_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) \
+  #hint[@assumption:task2_is_regression]
+  =&  ex(p: C_2, (C_2 repr_2 - onehot)^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top (C_2 repr_2 - onehot)) \
+  =&  
+        ex(p: C_2, onehot^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top onehot) \
+    &+  ex(p: C_2, repr_2^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 repr_2) \
+  #hint[@lemma:second_moment,@lemma:forth_moment]
+  =&  
+        sigma^2 trace(W_(L:j+1) W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top) \
+    &+  repr_2^top ex(p: C_2,  C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2) repr_2 \
+  =&  
+        sigma^2 trace(W_(L:j+1) W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top) \
+    &+  repr_2^top sigma^4 (trace(I_(dim class_2)) trace(I_(dim class_2)) W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top \
+      &quad quad quad quad + trace(I_(dim class_2)) W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top \
+      &quad quad quad quad + trace(I_(dim class_2)) trace(W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top) I) repr_2 \
 $
 
 = Alignment in $task_1$
@@ -397,57 +352,4 @@ This step is important because when involving $task_2$, $[W_(L:i:1)]_i$ will be 
 
 Computing the alignment metric:
 
-
-= Lemmas
-
-== Weighted Fourth-Order Moments
-
-Putting the inner product in the expected square, we will encounter the high-order (up to 4) moments of Gaussian random matrices, for which we extend the #link("https://en.wikipedia.org/wiki/Isserlis%27_theorem")[Isserlis' theorem]
-#lemma("Isserlis's Theorem")[
-  If $X_1, dots, X_4$ are for I.I.D. standard Gaussian scalar random variables, then
-  $
-    ex(X_1 X_2 X_3 X_4) = ex(X_1 X_2) ex(X_3 X_4) + ex(X_1 X_3) ex(X_2 X_4) + ex(X_1 X_4) ex(X_2 X_3).
-  $
-]
-in the following lemma:
-#lemma[
-  If $X$ are Gaussian random matrices whose elements have variance $sigma^2$, and $A, B, C, D$ are suitably sized matrices, then
-  $
-    ex(X A X^top B X C X^top)
-    =&  sigma^4 (trace(A) trace(C) B + trace(A^top C) B^top + trace(A C) trace(B) I)
-  $
-]<lemma:moments>
-#proof[
-  $
-    ex(X A C^top B X C X^top)_(i, s)
-    =&  ex(sum_(j, k, l) sum_(p,q,r) X_(i, j) A_(j, k) (X^top)_(k, l) B_(l, p) X_(p, q) C_(q, r) (X^top)_(r, s))\
-    =&  sum_(j, k, l) sum_(p,q,r) ex( X_(i, j) A_(j, k) X_(l, k) B_(l, p) X_(p, q) C_(q, r) X_(s, r))\
-    =&  sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(l, k) X_(p, q) X_(s, r))\
-    #hint[Isserlis's Theorem]
-    =&    sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(l, k)) dot ex(X_(p, q) X_(s, r))\
-      &+  sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(p, q)) dot ex(X_(l, k) X_(s, r))\
-      &+  sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(s, r)) dot ex(X_(l, k) X_(p, q) )\
-  $
-  For the first term to be non-zero, we have $i=l, j=k, p=s, q=r$ and 
-  $ 
-    sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(l, k)) dot ex(X_(p, q) X_(s, r))
-    =&  sigma^4 sum_(j) sum_(q) A_(j, j) B_(i, s) C_(q, q)
-    =&  sigma^4 trace(A) trace(C) B_(i, s).
-  $
-  Similarly, for the second term, we have $i=p, j=q, l=s, k=r$ and
-  $
-    sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(p, q)) dot ex(X_(l, k) X_(s, r))
-    =&  sigma^4 sum_(j, k) A_(j, k) B_(s, i) C_(j, k)
-    =&  sigma^4 trace(A^top C) (B^top)_(i, s)
-  $
-  For the third term, we have $i=s, j=r, l=p, k=q$ and
-  $
-    sum_(j, k, l) sum_(p,q,r) A_(j, k) B_(l, p) C_(q, r) dot ex( X_(i, j) X_(s, r)) dot ex(X_(l, k) X_(p, q) )
-    =& sigma^2 dot II[i=s] dot sum_(j, k, l) A_(j, k) B_(l, l) C_(k, j) = sigma^2 trace(A C) trace(B) I_(i, s).
-  $
-  Summing up, we have
-  $
-    ex(X A C^top B X C X^top)_(i, s)
-    =&  sigma^4 (trace(A) trace(C) B + trace(A^top C) B^top + trace(A C) trace(B) I).
-  $
-]
+#include "lemmas.typ"
