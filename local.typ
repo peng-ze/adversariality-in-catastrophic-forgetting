@@ -1,4 +1,5 @@
 #import "templates/defs.typ": *
+#import "templates/boxes.typ": *
 
 
 #let Xs=$cal(X)$
@@ -24,3 +25,5 @@
 #let wrt = [w.r.t.]
 #let ie = [i.e., ]
 #let onehot = $vec(e)_(y_2)$
+#let unit = $vec(e)$
+#let one=$vec(1)$

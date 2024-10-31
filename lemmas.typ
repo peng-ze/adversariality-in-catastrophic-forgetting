@@ -10,7 +10,7 @@ Putting the inner product in the expected square, we will encounter the high-ord
   $
     ex(X_1 X_2 X_3 X_4) = ex(X_1 X_2) ex(X_3 X_4) + ex(X_1 X_3) ex(X_2 X_4) + ex(X_1 X_4) ex(X_2 X_3).
   $
-]
+]<lemma:Isserlis>
 in the following lemmas:
 #lemma[
   If $X$ are Gaussian random matrices whose elements have variance $sigma^2$, and $A$ is a suitably sized matrix, then
@@ -65,5 +65,50 @@ in the following lemmas:
   $
     ex(X A X^top B X C X^top)_(i, s)
     =&  sigma^4 (trace(A) trace(C) B + trace(A^top C) B^top + trace(A C) trace(B) I).
+  $
+]
+
+== Kronecker Forth-Order Moments
+
+#lemma[
+  Assume $input ~ cal(N)(0, I)$, then
+  $
+    ex(input input^top kronecker input input^top)
+    =&  ex((input kronecker input) (input kronecker input)^top)
+    =&  vectorize(I) vectorize(I)^top + I_(dim^2 input) + (vec(1)^top kronecker I kronecker vec(1)) hadamard (vec(1)^top kronecker I kronecker vec(1))^top
+  $
+]
+#proof[
+  $
+    &ex(input input^top kronecker input input^top)_(i j, k l) = ex((input kronecker input) (input kronecker input)^top)_(i j, k l)
+    =  ex(x_i x_j x_k x_l)\
+    #hint[@lemma:Isserlis]
+    =&  ex(x_i x_j) ex(x_k x_l)
+        + ex(x_i x_k) ex(x_j x_l)
+        + ex(x_i x_l) ex(x_j x_k),
+  $
+  where by $i j$ we mean $(i-1) dot dim input + j$.
+  Among them,
+  $
+        [ex(x_i x_j) ex(x_k x_l)]_(i j, k l)
+    =&  [I_(i, j) dot I_(k, l)]_(i j, k l)
+    =&  vectorize(I) vectorize(I)^top,
+  $
+  $
+        [ex(x_i x_k) ex(x_j x_l)]_(i j, k l)
+    =&  [ex(x_i x_k)]_(i, k) hadamard [ex(x_j x_l)]_(j,l)
+    =&  ex(input input^top) kronecker ex(input input^top) = I kronecker I = I_(dim^2 input),
+  $
+  and 
+  $
+      [ex(x_i x_l) ex(x_j x_k)]_(i j, k l)
+      =&  [ex(x_i x_l)]_(i j, k l) hadamard [ex(x_j x_k)]_(i j, k l)\
+      =&   (underbrace(vec(1)^top kronecker, #text[replicating along $l$]) (ex(input input^top) underbrace(kronecker vec(1), #text[replicating along $i$]))) hadamard ( vec(1) kronecker (ex(input input^top) kronecker vec(1)^top))\
+      =&  (vec(1)^top kronecker I kronecker vec(1)) hadamard (vec(1) kronecker I kronecker vec(1)^top)\
+      =&  (vec(1)^top kronecker I kronecker vec(1)) hadamard (vec(1)^top kronecker I kronecker vec(1))^top
+  $
+  To sum up,
+  $
+    ex(input input^top kronecker input input^top)= vectorize(I) vectorize(I)^top + I_(dim^2 input) + (vec(1)^top kronecker I kronecker vec(1)) hadamard (vec(1)^top kronecker I kronecker vec(1))^top
   $
 ]
