@@ -112,3 +112,42 @@ in the following lemmas:
     ex(input input^top kronecker input input^top)= vectorize(I) vectorize(I)^top + I_(dim^2 input) + (vec(1)^top kronecker I kronecker vec(1)) hadamard (vec(1)^top kronecker I kronecker vec(1))^top
   $
 ]
+
+== Alignment Metrics
+
+#lemma[
+  Assume $vu$ is a random vector and $A$ is a real symmetric constant matrix, then
+  $
+    ex(vu^top A A vu) / ex(vu^top A vu) >= ex(vu^top A vu) / ex(vu^top vu).
+  $
+]
+#proof[
+  It is equivulent to show that
+  $
+    ex(vu^top A A vu) ex(vu^top vu) >=& ex(vu^top A vu)^2,\
+    sum_i lambda_i^2 dot ex(inner(v_i, vu)^2) dot ex(norm(vu)^2) >=& (sum_i lambda_i dot ex(inner(v_i, vu)^2))^2,\
+    sum_i lambda_i^2 dot ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) >=& (sum_i lambda_i dot ex(inner(v_i, vu)^2) / ex(norm(vu)^2))^2,
+  $
+  Since 
+  $
+    sum_i ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) = ex(sum_i inner(v_i, vu)^2)/ ex(norm(vu)^2) = ex(norm(vu)^2) / ex(norm(vu)^2) = 1, \
+    ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) >= 0,
+  $
+  $p_i := ex(inner(v_i, vu)^2)/ ex(norm(vu)^2)$ can be seen as probabilities and what should be proved becomes
+  $
+    ex(p: i, lambda_i^2) >= ex(p: i, lambda_i)^2,
+  $
+  which of course holds.
+]
+
+However, this lemma is very inefficient. Consider the following example: $vu ~ cal(N)(0, I)$
+$
+  d dot ex(vu^top A A vu) / (trace(A) dot ex(vu^top A vu))
+  =&  d dot trace(A A) / trace(A)^2 = d / erank(A),
+$
+while using the above lemma we only get
+$
+  d dot ex(vu^top A A vu) / (trace(A) dot ex(vu^top A vu))
+  >=& d dot ex(vu^top A vu) / (trace(A) dot ex(vu^top vu))\
+  =&  d dot trace(A) / (trace(A) dot d) = 1 << d / erank(A).
+$

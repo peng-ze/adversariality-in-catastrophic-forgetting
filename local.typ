@@ -31,3 +31,4 @@
 #let va = $vec(a)$
 #let vu = $vec(u)$
 #let vb =$vec(b)$
+#let regularized = $cal(R)$

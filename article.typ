@@ -75,7 +75,7 @@ $
 We intend to study the alignment between the gradient of the new task and the sharp directions of old task Fisher/Hessian, #ie the alignment between a vector $vec(u) in reals^d$ and the top eigenvectors of a real-symmetric matrix $A in reals^(d times d)$.
 
 First consider the situation where the vector is unitary, i.e., $norm(vec(u)) = 1$.
-The following heuristic metric can measure the difference between the vector's actual projections and the uniform projection over all eigenvectors:
+The following heuristic metric @roy_effective_2007@yunis_approaching_2024 can measure the difference between the vector's actual projections and the uniform projection over all eigenvectors:
 $
   d dot (vec(u)^top A vec(u))/trace(A) = (sum_i lambda_i dot inner(v_i, vec(u))^2)/(sum_i lambda_i dot 1/d).
 $
@@ -506,6 +506,10 @@ $
     )
 $
 
+#TODO[
+  The balance condition $W_i^top W_(i) = W_(i-1) W_(i-1)^top$ seems useful. @wang_implicit_2023 says it is a property of local minimums of $L_2$-regularized losses. 
+]
+
 = Alignment in $task_1$
 
 We first focus on the alignment between $correlation_1$ and the top eigenvectors of $[W_(L:i:1)]_i$.
@@ -513,63 +517,24 @@ This step is important because when involving $task_2$, $[W_(L:i:1)]_i$ will be 
 
 For the $i$-th layer, the $L_2$-regularized loss is
 $
-  lambda/2 dot norm(W_i)^2 + Loss_1,
+  regularized_1 := lambda/2 dot norm(W_i)^2 + 1/L dot Loss_1,
 $
-whose gradient is
+whose (unflatten) gradient is
 $
-  W_i + (W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1) input_1),
+  grad_(W_i) regularized_1 = lambda dot W_i + 1/L dot W_(C:i+1)^top ex(gradc_1 input_1^top) W_(i-1:1)^top.
 $
-whose norm is
-$
-  &norm(W_i)^2 + norm(W_(C:i+1)^top gradc_1)^2 dot norm(W_(i-1:1) input_1)^2 + 2 dot (W_i^top ((W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1) input_1)))\
-  =&  norm(W_i)^2 + norm(W_(C:i+1)^top gradc_1)^2 dot norm(W_(i-1:1) input_1)^2 + 2 gradc_1^top W_(C:1) input_1.
-$
+Assume this gradient is closer to $0$, #ie $norm(grad_(W_i) regularized_1)^2 <= epsilon^2_i$.
 
-== The Simplest Alignment
-
+For $i in [L-1]$, list the above equations at $i$ and $i+1$, and multiplying by $W_i^top$ and $W_(i+1)^top$ leads to
 $
-  ((W_(i-1:1) input_1)^top W_i^top W_i (W_(i-1:1) input_1)) / (norm(W_(i-1:1) input_1)^2 dot norm(W_i)^2) < r
+  grad_(W_i) regularized_1 W_i^top =& lambda dot W_i W_i^top + 1/L dot W_(C:i+1)^top ex(gradc_1 input_1^top) W_(i:1)^top,\
+  W_(i+1)^top grad_(W_(i+1)) regularized_1 =& lambda dot W_(i+1)^top W_(i+1) + 1/L dot W_(C:i+1)^top ex(gradc_1 input_1^top) W_(i:1)^top,
+$
+implying the following balance condition:
+$
+  W_i W_i^top - 1/lambda dot grad_(W_i) regularized_1 W_i^top = W_(i+1)^top W_(i+1) - 1/lambda dot W_(i+1)^top grad_(W_(i+1)) regularized_1
 $
 
 #include "lemmas.typ"
-
-== Alignment Metrics
-
-#lemma[
-  Assume $vu$ is a random vector and $A$ is a real symmetric constant matrix, then
-  $
-    ex(vu^top A A vu) / ex(vu^top A vu) >= ex(vu^top A vu) / ex(vu^top vu).
-  $
-]
-#proof[
-  It is equivulent to show that
-  $
-    ex(vu^top A A vu) ex(vu^top vu) >=& ex(vu^top A vu)^2,\
-    sum_i lambda_i^2 dot ex(inner(v_i, vu)^2) dot ex(norm(vu)^2) >=& (sum_i lambda_i dot ex(inner(v_i, vu)^2))^2,\
-    sum_i lambda_i^2 dot ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) >=& (sum_i lambda_i dot ex(inner(v_i, vu)^2) / ex(norm(vu)^2))^2,
-  $
-  Since 
-  $
-    sum_i ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) = ex(sum_i inner(v_i, vu)^2)/ ex(norm(vu)^2) = ex(norm(vu)^2) / ex(norm(vu)^2) = 1, \
-    ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) >= 0,
-  $
-  $p_i := ex(inner(v_i, vu)^2)/ ex(norm(vu)^2)$ can be seen as probabilities and what should be proved becomes
-  $
-    ex(p: i, lambda_i^2) >= ex(p: i, lambda_i)^2,
-  $
-  which of course holds.
-]
-
-However, this lemma is very inefficient. Consider the following example: $vu ~ cal(N)(0, I)$
-$
-  d dot ex(vu^top A A vu) / (trace(A) dot ex(vu^top A vu))
-  =&  d dot trace(A A) / trace(A)^2 = d / erank(A),
-$
-while using the above lemma we only get
-$
-  d dot ex(vu^top A A vu) / (trace(A) dot ex(vu^top A vu))
-  >=& d dot ex(vu^top A vu) / (trace(A) dot ex(vu^top vu))\
-  =&  d dot trace(A) / (trace(A) dot d) = 1 << d / erank(A).
-$
 
 #bibliography("ref.bib")
