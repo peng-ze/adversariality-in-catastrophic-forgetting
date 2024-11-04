@@ -68,7 +68,7 @@ in the following lemmas:
   $
 ]
 
-== Kronecker Forth-Order Moments
+== Kronecker-Mixed Forth-Order Moments
 
 #lemma[
   Assume $input ~ cal(N)(0, I)$, then

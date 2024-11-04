@@ -1,5 +1,5 @@
 #import "local.typ": *
-#set page(width: 21cm, height: 40cm, margin: 1.5cm)
+#set page(width: 30cm, height: 42cm, margin: 1.5cm)
 #set heading(numbering: "1.")
 #let default_fonts=("Source Han Serif SC", "Source Han Sans SC", )
 #show math.equation: set block(breakable: true)
@@ -96,6 +96,38 @@ It will be much easier if the random vector $vec(u)$ is normalized.
 
 #TODO[Whether to use $A^top A$ instead of $A$ to deal negative eigenvalues and non-symmetric matrices.]
 #TODO[More direct metrics.]
+
+== Low-rankness Metric
+
+=== Shannon Entropy
+
+Taking the spectrum as a distribution, we can use the Shannon entropy to measure how low-rank a matrix is:
+$
+  H(A) := ex(p_x log 1/p_x),
+$
+where $p_i := sigma_i / (sum_j sigma_j)$
+
+=== Collision Probability/Entropy
+
+Logarithms within expectation is not friendly to matrix multiplications, therefore, we use the collision probability
+$
+  ex(p: x~p_*, p_x),
+$
+or equivalently the collision entropy (Rényi entropy with $alpha=2$)
+$
+  H_2(A) := -log ex(p: x~p_i, p_x)
+$
+
+For a real symmetric PSD $A$, it is very convenient to compute:
+$
+  ex(p_x) = trace(A^2)/trace(A)^2.
+$
+When $A$ is 1-rank, $ex(p_x) = 1$; When $A$ has a uniform spectrum, $ex(p_x) = 1/d$; When $A$ is $r$-rank with uniform spectrum, $ex(p_x) = 1/r$.
+Therefore, we define the effective rank as
+$
+  erank(A) := 1/ex(p_x).
+$
+
 
 = Gradients
 
@@ -280,8 +312,6 @@ By using this assumption, we can easily extend the inference to the above assump
       #hint[找规律]
       =&  [[W]_j [W]_i^top]_(i, j)
     $
-    #let va = $vec(a)$
-    #let vb =$vec(b)$
     To see this, first set $M := one_(dim input)^top kronecker I_(dim input) kronecker one_(dim input)$ and for every $va, vb in reals^(dim input)$ and every $i, j in [sys]$, compute
     $
       & (unit_i kronecker va)^top (W kronecker I_(dim input)) times (M hadamard M^top) times (W kronecker I_(dim input))^top (unit_j kronecker vb)\
@@ -318,112 +348,228 @@ $
 
 == $ex(p: (input_2, y_2)\, C_2 ,norm([W_(L:i:1)]_i correlation_2)^2)$
 
+In this case, we have $A = [W_(L:i:1)]_i$.
+
+For the first term:
 $
-  ex(norm([W_(L:i:1)]_i correlation_2)^2)
-  =&  ex(correlation_2^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i correlation_2) 
-  =  ex(sum_i correlation_2^top W_(L:i:1)^top W_(L:i:1) correlation_2) \
-  =&  sum_i ex((gradz_2 kronecker input_2)^top (W_(L:i+1)^top kronecker W_(i-1:1))^top (W_(L:i+1)^top kronecker W_(i-1, 1)) (gradz_2 kronecker input_2))\
-  =&  sum_i ex((gradz_2^top kronecker input_2^top) (W_(L:i+1) kronecker W_(i-1:1)^top) (W_(L:i+1)^top kronecker W_(i-1, 1)) (gradz_2 kronecker input_2))\
-  =&  sum_i ex(((gradz_2^top W_(L:i+1)) kronecker (input_2^top W_(i-1:1)^top)) ((W_(L:i+1)^top  gradz_2) kronecker (W_(i-1:1) input_2)))\
-  =&  sum_i ex((gradz_2^top W_(L:i+1)  W_(L:i+1)^top  gradz_2) kronecker (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
-  =&  sum_i ex((gradz_2^top W_(L:i+1)  W_(L:i+1)^top  gradz_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
-  =&  sum_i ex((gradc_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)).
+  trace([W_(L:i:1)]_i ((C_2^top C_2)/(sys) kronecker I_(dim input)) [W_(L:i:1)]_i^top)
+  =&  trace(sum_i W_(L:i:1) ((C_2^top C_2)/(sys) kronecker I_(dim input)) W_(L:i:1)^top)\
+  =&  trace(sum_i (W_(L:i+1)^top kronecker W_(i-1:1)) ((C_2^top C_2)/(sys) kronecker I_(dim input)) (W_(L:i+1)^top kronecker W_(i-1:1))^top)\
+  =&  trace(sum_i (W_(L:i+1)^top (C_2^top C_2)/sys W_(L:i+1)) kronecker (W_(i-1:1) I_(dim input) W_(i-1:1)^top))\
+  =&  1/sys sum_i norm(C_2 W_(L:i+1))^2 dot norm(W_(i-1:1))^2
+  =  1/sys sum_i norm((C_2 W_(L:i+1))^top kronecker W_(i-1:1))^2\
+  =& 1/sys sum_i norm((W_(L:i+1)^top kronecker W_(i-1:1))(C_2^top kronecker I_(dim input)))^2
+  = 1/sys norm([W_(L:i:1)]_i times (C_2^top kronecker I_(dim input)))^2
 $
 
-Now we need explicit forms of $gradc_2$. Here comes @assumption:task2_is_regression. According to it, we have
+For the second term:
 $
-  ex(norm([W_(L:i:1)]_i correlation_2)^2)
-  =&  sum_i ex(((C_2 repr_2 - onehot)^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top (C_2 repr_2 - onehot)) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
-  =&  
-        sum_i ex((onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top onehot) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
-    &-  2 sum_i ex((onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 repr_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
-    &+  sum_i ex(((C_2 repr_2)^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 repr_2) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2))\
-  =&  
-        sum_i ex((onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top onehot) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
-    &-  2 sum_i ex(onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2) \
-    &+  sum_i ex(input_2^top W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2)\
-$
-Since $ex(onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2)$ is a third-order moment of a Gaussian vector, by @lemma:third_moment, we have $ex(onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2) = 0$ and by @lemma:second_moment,@lemma:forth_moment and @assumption:task2, we further have
-$
-  ex(norm([W_(L:i:1)]_i correlation_2)^2)
-  =&  
-        sum_i ex(p: input_2, ex(p: y_2, onehot^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top onehot) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
-    &+  sum_i ex(p: input_2, input_2^top W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2)\
-  =&  
-        sum_i ex(p: input_2, 1/sys trace(C_2 W_(L:i+1) W_(L:i+1)^top C_2^top) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_2)) \
-    &+  sum_i ex(p: input_2, input_2^top W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_2)\
-  #hint[@lemma:forth_moment]
-  =&  
-        1/sys sum_i norm(C_2 W_(L:i+1))^2 norm(W_(i-1:1))^2 \
-    &+  sum_i (trace(W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1)) trace(W_(i-1:1)^top W_(i-1:1)) \
-      &quad quad quad quad+ 2 trace(W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1)))\
+  trace([W_(L:i:1)]_i vectorize(W)  times vectorize(W)^top [W_(L:i:1)]_i^top)
+  =&  trace(sum_i W_(L:i:1) vectorize(W)  times vectorize(W)^top W_(L:i:1)^top)\
+  =&  sum_i norm((W_(L:i+1)^top kronecker W_(i-1:1)) vectorize(W))^2\
+  // cancel(stroke: #red, #hint[$vectorize(A B C) = (A kronecker C^top) vectorize(B)$]
+  // =&  sum_i norm(vectorize(W_(L:i+1)^top W W_(i-1:1)^top))\
+  // =&  sum_i norm(W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top)^2.)\
+  =&  norm([W_(L:i:1) times vectorize(W)]_i)^2 = norm([W_(L:i:1)]_i times vectorize(W))^2\
+  =& norm(vectorize(W)^top times [W_(L:i:1)]_i^top)^2
 $
 
-As a result, we have
+For the third term, it is very similar to the first term after replacing $C_2$ with $W^top$
 $
-  ex(norm([W_(L:i:1)]_i correlation_2)^2)
-  =&  
-        1/sys sum_i norm(C_2 W_(L:i+1))^2 norm(W_(i-1:1))^2 
-    &+  sum_i (norm(W_(L:i+1)^top C_2^top C_2 W_(L:1))^2 norm(W_(i-1:1))^2 + 2 norm(W_(i-1:1) W_(L:1)^top C_2^top C_2  W_(L:i+1))^2)\
+  trace([W_(L:i:1)]_i ((W W^top) kronecker I_(dim input)) [W_(L:i:1)]_i^top)
+  =&  sum_i norm(W^top W_(L:i+1))^2 dot norm(W_(i-1:1))^2
+  =  sum_i norm(W_(L:1)^top C_2^top C_2 W_(L:i+1))^2 dot norm(W_(i-1:1))^2\
+  =&  sum_i norm((W_(L:i+1)^top C_2^top C_2 W_(L:1)) kronecker W_(i-1:1))^2
+  =  sum_i norm(W_(L:i:1) times (W kronecker I_(dim input)))^2\
+  =&  norm([W_(L:i:1) times (W kronecker I_(dim input))]_i)^2
+  =  norm([W_(L:i:1)]_i times (W kronecker I_(dim input)))^2
 $
 
+For the last term:
+$
+  trace([W_(L:i:1)]_i [[W]_j [W]_i^top]_(i, j) [W_(L:i:1)]_i^top)
+  =&  trace([[W]_j [W]_i^top]_(i, j) [W_(L:i:1)]_i^top [W_(L:i:1)]_i)\
+  =&  trace([[W]_j [W]_i^top]_(i, j) sum_i W_(L:i:1)^top W_(L:i:1))\
+  =&  trace([[W]_j [W]_i^top]_(i, j) sum_i (W_(L:i+1) kronecker W_(i-1:1)^top) (W_(L:i+1)^top kronecker W_(i-1:1)))\
+  =&  trace([[W]_j [W]_i^top]_(i, j) sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1)))\
+  =&  sum_(k, l) sum_i (W_(L:i+1) W_(L:i+1)^top)_(k, l) dot trace((W_(i-1:1)^top W_(i-1:1)) [W]_l [W]_k^top)\
+  =&  sum_(k, l) sum_i inner([W_(L:i+1)]_k, [W_(L:i+1)]_l) dot [W]_k^top W_(i-1:1)^top W_(i-1:1) [W]_l\
+$
 
 == $ex(inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)^2)$
 
-Expanding the inner product is similar to the last subsection, #ie
-$
-  inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)
-  =&  correlation_1^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i correlation_2
-  =  sum_i correlation_1^top W_(L:i:1)^top W_(L:i:1) correlation_2 \
-  =&  sum_i (gradz_1 kronecker input_1)^top (W_(L:i+1)^top kronecker W_(i-1:1))^top (W_(L:i+1)^top kronecker W_(i-1, 1)) (gradz_2 kronecker input_2)\
-  =&  sum_i (gradz_1^top kronecker input_1^top) (W_(L:i+1) kronecker W_(i-1:1)^top) (W_(L:i+1)^top kronecker W_(i-1, 1)) (gradz_2 kronecker input_2)\
-  =&  sum_i ((gradz_1^top W_(L:i+1)) kronecker (input_1^top W_(i-1:1)^top)) ((W_(L:i+1)^top  gradz_2) kronecker (W_(i-1:1) input_2))\
-  =&  sum_i (gradz_1^top W_(L:i+1)  W_(L:i+1)^top  gradz_2) kronecker (input_1^top W_(i-1:1)^top W_(i-1:1) input_2)\
-  =&  sum_i (gradz_1^top W_(L:i+1)  W_(L:i+1)^top  gradz_2) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) \
-  =&  sum_i (gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2)\
-$
-Here, $C_1$ is fixed after training on $task_1$ while $C_2$ is random.
+In this case, 
+$A = correlation_1^top [W_(L:i:1)]^top [W_(L:i:1)]_i = correlation_1^top sum_i W_(L:i:1)^top W_(L:i:1) = correlation_1^top sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1))$
 
-
-Putting the inner product into the expected square, we have
-#text(size: 8pt)[
+For the first term:
 $
-  &ex(inner([W_(L:i:1)]_i correlation_1, [W_(L:i:1)]_i correlation_2)^2)
-  = ex((sum_i (gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2))^2)\
-  =&  sum_(i, j) ex(gradc_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top gradc_2 dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
-  =&  sum_(i, j) ex((C_2 W_(L:1) input_2 - onehot)^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top (C_2 W_(L:1) input_2 - onehot) dot (input_1^top W_(i-1:1)^top W_(i-1:1) input_2) dot (input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
-  =&
-        sum_(i, j) ex((onehot^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top onehot) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
-    &+  sum_(i, j) ex(input_2^top W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) input_2)\
-  =&
-        sum_(i, j) ex(1/sys dot trace(C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top) dot (input_2^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) input_2))\
-    &+  sum_(i, j) ex(input_2^top W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) input_2)\
-  =&
-        1/sys sum_(i, j) trace(gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 ) dot trace(input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)\
-    &+  sum_(i, j) ex(input_2^top W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) input_2 input_2^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) input_2)\
-  =&
-        1/sys sum_(i, j) trace(gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 ) dot trace(input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)\
-    &+  sum_(i, j) (
-          trace(W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1)) dot trace(W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))\
-          &quad quad quad quad + trace( W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))\
-          &quad quad quad quad + trace( W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top gradz_1 gradz_1^top  W_(L:j+1)  W_(L:j+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))
-        )\
-  =&
-        1/sys sum_(i, j) trace(gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 ) dot trace(input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)\
-    &+  sum_(i, j) (
-          trace(gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 ) dot trace(input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)\
-          &quad quad quad quad + trace( W_(L:1)^top C_2^top C_2  W_(L:j+1)  W_(L:j+1)^top gradz_1 gradz_1^top  W_(L:i+1)  W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))\
-          &quad quad quad quad + trace( W_(L:1)^top C_2^top C_2  W_(L:i+1)  W_(L:i+1)^top gradz_1 gradz_1^top  W_(L:j+1)  W_(L:j+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))
-        )\
+  trace(A ((C_2^top C_2) / sys kronecker I_(dim input)) A^top)
+  =& trace(correlation_1^top sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1)) ((C_2^top C_2) / sys kronecker I_(dim input)) sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1)) correlation_1) \
+  =& trace(correlation_1^top sum_(i, j) ((W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1))) ((C_2^top C_2) / sys kronecker I_(dim input)) ((W_(L:j+1) W_(L:j+1)^top) kronecker (W_(j-1:1)^top W_(j-1:1))) correlation_1) \ 
+  =& sum_(i, j) (gradz_1^top W_(L:i+1) W_(L:i+1)^top (C_2^top C_2) / sys W_(L:j+1) W_(L:j+1)^top gradz_1) (input_1^top W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1) input_1) \
+  =& sum_(i, j) trace((gradz_1^top W_(L:i+1) W_(L:i+1)^top (C_2^top C_2) / sys W_(L:j+1) W_(L:j+1)^top gradz_1) (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) \
+  =& 1/ sys sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) input_1 gradz_1^top W_(L:i+1) W_(L:i+1)^top C_2^top C_2 W_(L:j+1) W_(L:j+1)^top gradz_1 input_1^top W_(j-1:1)^top W_(j-1:1) ) \
+  =& 1/ sys trace(sum_i W_(i-1:1)^top W_(i-1:1) input_1 gradz_1^top W_(L:i+1) W_(L:i+1)^top C_2^top sum_j C_2 W_(L:j+1) W_(L:j+1)^top gradz_1 input_1^top W_(j-1:1)^top W_(j-1:1) ) \
+  =&  1/sys norm(sum_i C_2 W_(L:i+1) W_(L:i+1)^top gradz_1 input_1^top W_(i-1:1)^top W_(i-1:1))^2
+  =  1/sys norm(sum_i (C_2 W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top)^2\
+  =&  1/sys norm(sum_i (C_2 W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1))^2
+  =   1/sys norm(sum_i (C_2 W_(L:i+1) kronecker W_(i-1:1)^top) times W_(L:i:1) correlation_1)^2\
+  =&   1/sys norm(sum_i (W_(L:i+1) kronecker W_(i-1:1)^top) times (C_2^top kronecker I_(dim input)) times W_(L:i:1) correlation_1)^2
+  =   1/sys norm((C_2^top kronecker I_(dim input)) times [W_(L:i:1)]_i^top  times [W_(L:i:1)]_i correlation_1)^2\
+  =&   1/sys norm((C_2 kronecker I_(dim input))^top times [W_(L:i:1)]_i^top  times [W_(L:i:1)]_i times (C_1 kronecker I_(dim input)) (gradc_1 kronecker input_1))^2
 $
-]
 
+For the second term:
+$
+  trace(A vectorize(W) times vectorize(W)^top A^top)
+  =&  trace(correlation_1^top (sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1))) vectorize(W) vectorize(W)^top (sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1))) correlation_1) \
+  =&  trace(correlation_1^top (sum_i ((W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1))) vectorize(W)) (sum_i ((W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1)))vectorize(W))^top correlation_1) \
+  #hint[$vectorize(A B C) = (A kronecker C^top) vectorize(B)$]
+  =&  norm(correlation_1^top (sum_i vectorize(W_(L:i+1) W_(L:i+1)^top W W_(i-1:1)^top W_(i-1:1)) ))^2 
+  =  norm(sum_i (gradz_1^top kronecker input_1^top) vectorize(W_(L:i+1) W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1)))^2 \
+  #hint[$vectorize(A B C) = (A kronecker C^top) vectorize(B)$]
+  =&  norm(sum_i gradz_1^top W_(L:i+1) W_(L:i+1)^top C_2^top C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1)^2 
+  =  norm(sum_i trace(C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1 gradz_1^top W_(L:i+1) W_(L:i+1)^top C_2^top ))^2 \
+  =&  trace( sum_i C_2 W_(L:i+1) W_(L:i+1)^top gradz_1 input_1^top W_(i-1:1)^top W_(i-1:1) W_(L:1)^top C_2^top)^2 
+  =  trace( sum_i (C_2 W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1)^top)^2\
+  =&  sum(vectorize(I_(sys)) hadamard (
+    sum_i (C_2 W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (C_2 W_(L:1) W_(i-1:1)^top W_(i-1:1) input_1)
+  ))^2\
+  =&  (vectorize(I_(sys))^top (
+    sum_i (C_2 kronecker C_2 W_(L:1)) W_(L:i:1)^top W_(L:i:1) correlation_1
+  ))^2
+  =  (vectorize(I_sys)^top 
+    (C_2 kronecker C_2 W_(L:1)) [W_(L:i:1)]_i^top [W_(L:i:1)]_i  correlation_1
+  )^2\
+  =&  (((C_2^top kronecker (C_2 W_(L:1))^top) vectorize(I_sys))^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i  correlation_1)^2\
+  #hint[$vectorize(A B C) = (A kronecker C^top) vectorize(B)$]
+  =&  (vectorize(C_2^top I_sys C_2 W_(L:1) )^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i  correlation_1)^2
+  =  norm(vectorize(W)^top [W_(L:i:1)]_i^top [W_(L:i:1)]_i  correlation_1)^2
+$
+
+The third term is similar to the first term:
+$
+  trace(A ((W W^top) kronecker I_(dim input)) A^top)
+  =& norm((W^top kronecker I_(dim input))^top times [W_(L:i:1)]_i^top  times [W_(L:i:1)]_i times correlation_1)^2
+$
+
+For the last term:
+$
+  trace(A [[W]_j [W]_i^top]_(i, j) A^top)
+  =&  trace(correlation_1^top sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1)) [[W]_j [W]_i^top]_(i, j) sum_i (W_(L:i+1) W_(L:i+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1)) correlation_1) \
+  =&  sum_(i, j) trace([[W]_l [W]_k]_(k, l)^top ((W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))))\
+  =&  sum_(i, j) sum([[W]_l [W]_k^top]_(k, l) hadamard  ((W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top) kronecker (W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))))\
+  =&  sum_(i, j) sum_(k, l)  sum([W]_l [W]_k^top hadamard ((W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top)_(k, l) dot (W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1))))\
+  =&  sum_(i, j) sum_(k, l)  (W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top)_(k, l) sum([W]_l [W]_k^top hadamard (W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1)))\
+  =&  sum_(i, j) sum_(k, l)  (W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top)_(k, l) trace([W]_k [W]_l^top (W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1)))\
+  =&  sum_(i, j) sum_(k, l)  (W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top)_(k, l) ( [W]_l^top W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) [W]_k)\
+  =&  sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top gradz_1 gradz_1^top W_(L:j+1) W_(L:j+1)^top W W_(i-1:1)^top W_(i-1:1) input_1 input_1^top W_(j-1:1)^top W_(j-1:1) W^top)\
+  =&  sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top gradz_1 (gradz_1^top W_(L:j+1) W_(L:j+1)^top W W_(i-1:1)^top W_(i-1:1) input_1) input_1^top W_(j-1:1)^top W_(j-1:1) W^top)\
+  =&  sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top gradz_1 (input_1^top W_(i-1:1)^top W_(i-1:1) W^top W_(L:j+1) W_(L:j+1)^top gradz_1) input_1^top W_(j-1:1)^top W_(j-1:1) W^top)\
+  =&  trace((sum_i W_(L:i+1) W_(L:i+1)^top gradz_1 input_1^top W_(i-1:1)^top W_(i-1:1) W^top)  (sum_i W_(L:i+1) W_(L:i+1)^top gradz_1 input_1^top W_(i-1:1)^top W_(i-1:1) W^top))\
+  =&  trace((sum_i (W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top) W^top (sum_i (W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top) W^top)\
+  =&  trace(W^top (sum_i (W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top) W^top (sum_i (W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top) )\
+  =&  sum((sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top)^top hadamard (sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top))\
+  =&  sum(vectorize((sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top)^top) hadamard vectorize(sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)^top))\
+  =&  sum(vectorize(sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1)^top kronecker (W_(i-1:1)^top W_(i-1:1) input_1)) hadamard vectorize(sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)))\
+  =&  sum(vectorize(sum_i (W_(i-1:1)^top W_(i-1:1) input_1) kronecker (W^top W_(L:i+1) W_(L:i+1)^top gradz_1)^top ) hadamard vectorize(sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)))\
+  =&  sum(vectorize(sum_i (W_(i-1:1)^top W_(i-1:1) input_1) kronecker (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) ) hadamard vectorize(sum_i (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1)))\
+  =&  sum(vectorize(sum_i (W_(i-1:1)^top W_(i-1:1) input_1) kronecker (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) ) hadamard vectorize(sum_i (W^top kronecker I_(dim input)) times W_(L:i:1)^top times W_(L:i:1) correlation_1))\
+$
+
+== Bounding by term
+
+Since $forall a,b,c,d > 0, a/b > t and c / d > t => (a + c) / (b + d) > t$, we only need to bound the alignment of each term.
+
+== First term
+
+We need to bound
+
+$
+  (norm([W_(C:i:1)]_i^top [W_(C:i:1)]_i (gradc_1 kronecker input_1))^2) / (norm([W_(C:i:1)]_i (gradc_1 kronecker input_1))^2 dot norm([W_(C:i:1)]_i)^2)
+  =& (norm(sum_i W_(C:i:1)^top W_(C:i:1) (gradc_1 kronecker input_1))^2) / (trace((gradc_1 kronecker input_1)^top (sum_i W_(C:i:1)^top W_(C:i:1)) (gradc_1 kronecker input_1)) dot trace(sum_i W_(C:i:1)^top W_(C:i:1)))\
+  =& (norm(sum_i (W_(C:i+1) W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1))^2) / (sum_i (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) dot sum_i trace(W_(C:i+1) W_(C:i+1)^top) trace(W_(i-1:1)^top W_(i-1:1)))\
+  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_i (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) dot sum_i trace(W_(C:i+1) W_(C:i+1)^top) trace(W_(i-1:1)^top W_(i-1:1)))\
+  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_(i, j) (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
+$
+
+Since products of *symmetric* PSD matrices are still (possibly non-symmetric) PSD, every term in the numerator is positive, and
+$
+  (norm([W_(C:i:1)]_i^top [W_(C:i:1)]_i (gradc_1 kronecker input_1))^2) / (norm([W_(C:i:1)]_i (gradc_1 kronecker input_1))^2 dot norm([W_(C:i:1)]_i)^2)
+  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_(i, j) (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input_1) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
+  >=& min_(i, j)  ((gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / ((gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input_1) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
+  >=& 
+    (
+      min_(i, j) (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1) / (input_1^top W_(i-1:1)^top W_(i-1:1) input_1 dot trace(W_(j-1:1)^top W_(j-1:1))))
+    dot (
+      min_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) / (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1 dot trace(W_(C:j+1) W_(C:j+1)^top) )
+    )
+$
 
 = Alignment in $task_1$
 
 We first focus on the alignment between $correlation_1$ and the top eigenvectors of $[W_(L:i:1)]_i$.
 This step is important because when involving $task_2$, $[W_(L:i:1)]_i$ will be multiplied again. If $correlation_1$ aligns well when multiplying it for the first time, so will $[W_(L:i:1)]_i correlation_1$ and $[W_(L:i:1)]_i$.
 
-Computing the alignment metric:
+For the $i$-th layer, the $L_2$-regularized loss is
+$
+  lambda/2 dot norm(W_i)^2 + Loss_1,
+$
+whose gradient is
+$
+  W_i + (W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1) input_1),
+$
+whose norm is
+$
+  &norm(W_i)^2 + norm(W_(C:i+1)^top gradc_1)^2 dot norm(W_(i-1:1) input_1)^2 + 2 dot (W_i^top ((W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1) input_1)))\
+  =&  norm(W_i)^2 + norm(W_(C:i+1)^top gradc_1)^2 dot norm(W_(i-1:1) input_1)^2 + 2 gradc_1^top W_(C:1) input_1.
+$
+
+== The Simplest Alignment
+
+$
+  ((W_(i-1:1) input_1)^top W_i^top W_i (W_(i-1:1) input_1)) / (norm(W_(i-1:1) input_1)^2 dot norm(W_i)^2) < r
+$
 
 #include "lemmas.typ"
+
+== Alignment Metrics
+
+#lemma[
+  Assume $vu$ is a random vector and $A$ is a real symmetric constant matrix, then
+  $
+    ex(vu^top A A vu) / ex(vu^top A vu) >= ex(vu^top A vu) / ex(vu^top vu).
+  $
+]
+#proof[
+  It is equivulent to show that
+  $
+    ex(vu^top A A vu) ex(vu^top vu) >=& ex(vu^top A vu)^2,\
+    sum_i lambda_i^2 dot ex(inner(v_i, vu)^2) dot ex(norm(vu)^2) >=& (sum_i lambda_i dot ex(inner(v_i, vu)^2))^2,\
+    sum_i lambda_i^2 dot ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) >=& (sum_i lambda_i dot ex(inner(v_i, vu)^2) / ex(norm(vu)^2))^2,
+  $
+  Since 
+  $
+    sum_i ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) = ex(sum_i inner(v_i, vu)^2)/ ex(norm(vu)^2) = ex(norm(vu)^2) / ex(norm(vu)^2) = 1, \
+    ex(inner(v_i, vu)^2)/ ex(norm(vu)^2) >= 0,
+  $
+  $p_i := ex(inner(v_i, vu)^2)/ ex(norm(vu)^2)$ can be seen as probabilities and what should be proved becomes
+  $
+    ex(p: i, lambda_i^2) >= ex(p: i, lambda_i)^2,
+  $
+  which of course holds.
+]
+
+However, this lemma is very inefficient. Consider the following example: $vu ~ cal(N)(0, I)$
+$
+  d dot ex(vu^top A A vu) / (trace(A) dot ex(vu^top A vu))
+  =&  d dot trace(A A) / trace(A)^2 = d / erank(A),
+$
+while using the above lemma we only get
+$
+  d dot ex(vu^top A A vu) / (trace(A) dot ex(vu^top A vu))
+  >=& d dot ex(vu^top A vu) / (trace(A) dot ex(vu^top vu))\
+  =&  d dot trace(A) / (trace(A) dot d) = 1 << d / erank(A).
+$
+
+#bibliography("ref.bib")

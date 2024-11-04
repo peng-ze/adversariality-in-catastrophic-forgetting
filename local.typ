@@ -27,3 +27,7 @@
 #let onehot = $vec(e)_(y_2)$
 #let unit = $vec(e)$
 #let one=$vec(1)$
+#let erank="erank"
+#let va = $vec(a)$
+#let vu = $vec(u)$
+#let vb =$vec(b)$
