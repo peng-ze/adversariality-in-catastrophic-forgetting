@@ -12,6 +12,8 @@
         "newtask",
         "oldloss",
         "oldparam",
-        "oldtask"
+        "oldtask",
+        "othogonal",
+        "taskwise"
     ]
 }
