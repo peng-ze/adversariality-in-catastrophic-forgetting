@@ -1,0 +1,43 @@
+@misc{yunis_approaching_2024,
+	title = {Approaching {Deep} {Learning} through the {Spectral} {Dynamics} of {Weights}},
+	url = {http://arxiv.org/abs/2408.11804},
+	abstract = {We propose an empirical approach centered on the spectral dynamics of weights—the behavior of singular values and vectors during optimization—to unify and clarify several phenomena in deep learning. We identify a consistent bias in optimization across various experiments, from smallscale “grokking” to large-scale tasks like image classification with ConvNets, image generation with UNets, speech recognition with LSTMs, and language modeling with Transformers. We also demonstrate that weight decay enhances this bias beyond its role as a norm regularizer, even in practical systems. Moreover, we show that these spectral dynamics distinguish memorizing networks from generalizing ones, offering a novel perspective on this longstanding conundrum. Additionally, we leverage spectral dynamics to explore the emergence of well-performing sparse subnetworks (lottery tickets) and the structure of the loss surface through linear mode connectivity. Our findings suggest that spectral dynamics provide a coherent framework to better understand the behavior of neural networks across diverse settings.},
+	language = {en},
+	urldate = {2024-08-23},
+	publisher = {arXiv},
+	author = {Yunis, David and Patel, Kumar Kshitij and Wheeler, Samuel and Savarese, Pedro and Vardi, Gal and Livescu, Karen and Maire, Michael and Walter, Matthew R.},
+	month = aug,
+	year = {2024},
+	note = {arXiv:2408.11804 [cs]},
+	keywords = {Computer Science - Artificial Intelligence, Computer Science - Machine Learning},
+	file = {PDF:/Users/cdgyp/Zotero/storage/5753KNUF/Yunis 等 - 2024 - Approaching Deep Learning through the Spectral Dynamics of Weights.pdf:application/pdf},
+}
+
+@article{roy_effective_2007,
+	title = {The {Effective} {Rank}: a {Measure} of {Effective} {Dimensionality}},
+	abstract = {Many signal processing algorithms include numerical problems where the solution is obtained by adjusting the value of parameters such that a speciﬁc matrix exhibits rank deﬁciency. Since rank minimization is generally not practicable owing to its integer nature, we propose a real-valued extension that we term effective rank. After proving some of its properties, the effective rank is provided with an operational meaning using a result on the coefﬁcient rate of a stationary random process. Finally, the proposed measure is assessed in a practical scenario and other potential applications are suggested.},
+	language = {en},
+	author = {Roy, Olivier and Vetterli, Martin},
+	year = {2007},
+	file = {PDF:/Users/cdgyp/Zotero/storage/XMPF9THW/Roy和Vetterli - 2007 - The Effective Rank a Measure of Effective Dimensionality.pdf:application/pdf},
+}
+
+@misc{wang_implicit_2023,
+	title = {Implicit bias of {SGD} in \${L}\_\{2\}\$-regularized linear {DNNs}: {One}-way jumps from high to low rank},
+	shorttitle = {Implicit bias of {SGD} in \${L}\_\{2\}\$-regularized linear {DNNs}},
+	url = {http://arxiv.org/abs/2305.16038},
+	doi = {10.48550/arXiv.2305.16038},
+	abstract = {The \$L\_\{2\}\$-regularized loss of Deep Linear Networks (DLNs) with more than one hidden layers has multiple local minima, corresponding to matrices with different ranks. In tasks such as matrix completion, the goal is to converge to the local minimum with the smallest rank that still fits the training data. While rank-underestimating minima can easily be avoided since they do not fit the data, gradient descent might get stuck at rank-overestimating minima. We show that with SGD, there is always a probability to jump from a higher rank minimum to a lower rank one, but the probability of jumping back is zero. More precisely, we define a sequence of sets \$B\_\{1\}{\textbackslash}subset B\_\{2\}{\textbackslash}subset{\textbackslash}cdots{\textbackslash}subset B\_\{R\}\$ so that \$B\_\{r\}\$ contains all minima of rank \$r\$ or less (and not more) that are absorbing for small enough ridge parameters \${\textbackslash}lambda\$ and learning rates \${\textbackslash}eta\$: SGD has prob. 0 of leaving \$B\_\{r\}\$, and from any starting point there is a non-zero prob. for SGD to go in \$B\_\{r\}\$.},
+	urldate = {2023-07-11},
+	publisher = {arXiv},
+	author = {Wang, Zihan and Jacot, Arthur},
+	month = may,
+	year = {2023},
+	note = {arXiv:2305.16038 [cs, stat]},
+	keywords = {Computer Science - Artificial Intelligence, Computer Science - Machine Learning, Statistics - Machine Learning},
+	annote = {这里讨论的是深度线性网络，看起来对深度线性网络没什么用
+但是在 ReLU 激活函数下，在一个样本附近进行扰动时，深度网络就变成了深度线性网络
+在这种转换下，每个深度线性网络都不同，要使这些网络稀疏化，就必须要使激活稀疏化
+},
+	file = {arXiv Fulltext PDF:/Users/cdgyp/Zotero/storage/XPANVH9S/Wang 和 Jacot - 2023 - Implicit bias of SGD in \$L_ 2 \$-regularized linear.pdf:application/pdf;arXiv.org Snapshot:/Users/cdgyp/Zotero/storage/IHCWJYNW/2305.html:text/html},
+}
