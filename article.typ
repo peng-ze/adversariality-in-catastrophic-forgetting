@@ -477,39 +477,6 @@ $
   =&  sum(vectorize(sum_i (W_(i-1:1)^top W_(i-1:1) input_1) kronecker (W^top W_(L:i+1) W_(L:i+1)^top gradz_1) ) hadamard vectorize(sum_i (W^top kronecker I_(dim input)) times W_(L:i:1)^top times W_(L:i:1) correlation_1))\
 $
 
-== Bounding by term
-
-Since $forall a,b,c,d > 0, a/b > t and c / d > t => (a + c) / (b + d) > t$, we only need to bound the alignment of each term.
-
-== First term
-
-We need to bound
-
-$
-  (norm([W_(C:i:1)]_i^top [W_(C:i:1)]_i (gradc_1 kronecker input_1))^2) / (norm([W_(C:i:1)]_i (gradc_1 kronecker input_1))^2 dot norm([W_(C:i:1)]_i)^2)
-  =& (norm(sum_i W_(C:i:1)^top W_(C:i:1) (gradc_1 kronecker input_1))^2) / (trace((gradc_1 kronecker input_1)^top (sum_i W_(C:i:1)^top W_(C:i:1)) (gradc_1 kronecker input_1)) dot trace(sum_i W_(C:i:1)^top W_(C:i:1)))\
-  =& (norm(sum_i (W_(C:i+1) W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1))^2) / (sum_i (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) dot sum_i trace(W_(C:i+1) W_(C:i+1)^top) trace(W_(i-1:1)^top W_(i-1:1)))\
-  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_i (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) dot sum_i trace(W_(C:i+1) W_(C:i+1)^top) trace(W_(i-1:1)^top W_(i-1:1)))\
-  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_(i, j) (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
-$
-
-Since products of *symmetric* PSD matrices are still (possibly non-symmetric) PSD, every term in the numerator is positive, and
-$
-  (norm([W_(C:i:1)]_i^top [W_(C:i:1)]_i (gradc_1 kronecker input_1))^2) / (norm([W_(C:i:1)]_i (gradc_1 kronecker input_1))^2 dot norm([W_(C:i:1)]_i)^2)
-  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_(i, j) (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input_1) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
-  >=& min_(i, j)  ((gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / ((gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input_1) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
-  >=& 
-    (
-      min_(i, j) (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1) / (input_1^top W_(i-1:1)^top W_(i-1:1) input_1 dot trace(W_(j-1:1)^top W_(j-1:1))))
-    dot (
-      min_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) / (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1 dot trace(W_(C:j+1) W_(C:j+1)^top) )
-    )
-$
-
-#TODO[
-  The balance condition $W_i^top W_(i) = W_(i-1) W_(i-1)^top$ seems useful. @wang_implicit_2023 says it is a property of local minimums of $L_2$-regularized losses. 
-]
-
 = Alignment in $task_1$
 
 We first focus on the alignment between $correlation_1$ and the top eigenvectors of $[W_(L:i:1)]_i$.
@@ -535,6 +502,426 @@ $
   W_i W_i^top - 1/lambda dot grad_(W_i) regularized_1 W_i^top = W_(i+1)^top W_(i+1) - 1/lambda dot W_(i+1)^top grad_(W_(i+1)) regularized_1
 $
 
+
+== Perfect Local Minimum
+
+If $param$ is a local minimum, then $grad_(W_i) regularized_1 = vec(0)$ and
+$
+  W_i W_i^top = W_(i+1)^top W_(i+1),
+$ 
+implying that weight matrices have the same singular values and adjacent layers have the same singular vectors, #ie there exist $ {U_i}_(i=1)^L, {V_i}_(i=1)^L$ and diagonal non-negative matrix $Sigma in reals^(rank C W_(L:1) times rank C W_(L:1))$
+$
+  W_i = U_i mat(Sigma, 0; 0, 0) V_i^top,
+$
+and 
+$
+  U_(i) = V_(i+1).
+$
+Let $U'_i, V'_i$ be the sub-matrix of the top $rank C W_(L:1)$ vectors, #ie $U_i = mat(U'_i, dots), V_i = mat(V'_i, dots)$.
+
+#TODO[
+  Remove the assumption of perfect local minimum
+]
+
+As a result, 
+$
+  W_(i:1)^top W_(i:1) =& V_1 mat(Sigma^(2i), 0; 0,0) V_1^top = V'_1 Sigma^(2i) V'_1^top,\
+  W_(L:i) W_(L:i)^top =& U_L mat(Sigma^(2(L-i+1)), 0;0,0) U_L^top = U'_L Sigma^(2(L-i+1)) U'_L^top,\
+  C W_(L:1) = &U_C mat(Sigma^L, 0; 0,0) V_1^top = U'_C Sigma^L V'_1^top,
+$
+
+Since $param$ is a local minimum of $regularized_1$ and there exists  a differentiable map from $Sigma$ to $param$ given ${U_i}_i, {V_i}_i$,  after the following reparameterization
+$
+  regularized_1 
+  =& lambda/2 dot sum_(l=1)^C norm(W_l)^2 + ex(p: (input_1, y_1) ~ task_1, ell(C W_(L:1), input_1, y_1))\
+  =& lambda/2 dot sum_(l=1)^C sum_i sigma_i^2 + ex(p: (input_1, y_1) ~ task_1, ell(sum_i vu_(C, i) sigma_i^(L+1) vv_(1, i)^top, input_1, y_1))\
+  =& (lambda (L+1))/2 dot sum_i sigma_i^2 + ex(p: (input_1, y_1) ~ task_1, ell(sum_i vu_(C, i) sigma_i^(L+1) vv_(1, i)^top input_1, y_1))\
+$
+$Sigma$ is also a local minimum of $regularized_1$.
+As a result,
+$
+  grad_(sigma_i) regularized_1 
+  =&  lambda (L+1) sigma_i + ex(inner(vu_(C, i), gradc_1) inner(vv_(1, i), input_1)) dot (L+1) dot sigma_i^(L) = 0,
+$
+which implies either $sigma_i = 0$ or
+$
+  sigma_i = root(L-1, - lambda / ex(inner(vu_(C, i), gradc_1) inner(vv_(1, i), input_1))).
+$
+#TODO[
+  奇怪的边际条件，以及为什么 $lambda$ 越大、$abs(sigma_i)$ 也越大
+]
+Since singular values cannot be negative or complex, for $sigma_i != 0$, there is $ex(inner(vu_(C, i), gradc_1) inner(v_(1, i), input_1)) < 0$.
+
+= Bounding by term
+
+Since $forall a,b,c,d > 0, a/b > t and c / d > t => (a + c) / (b + d) > t$, we only need to bound the alignment of each term.
+
+== First term
+
+We need to bound
+
+$
+  (norm([W_(C:i:1)]_i^top [W_(C:i:1)]_i (gradc_1 kronecker input_1))^2) / (norm([W_(C:i:1)]_i (gradc_1 kronecker input_1))^2 dot norm([W_(C:i:1)]_i)^2)
+  =& (norm(sum_i W_(C:i:1)^top W_(C:i:1) (gradc_1 kronecker input_1))^2) / (trace((gradc_1 kronecker input_1)^top (sum_i W_(C:i:1)^top W_(C:i:1)) (gradc_1 kronecker input_1)) dot trace(sum_i W_(C:i:1)^top W_(C:i:1)))\
+  =& (norm(sum_i (W_(C:i+1) W_(C:i+1)^top gradc_1) kronecker (W_(i-1:1)^top W_(i-1:1) input_1))^2) / (sum_i (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) dot sum_i trace(W_(C:i+1) W_(C:i+1)^top) trace(W_(i-1:1)^top W_(i-1:1)))\
+  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_i (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) dot sum_i trace(W_(C:i+1) W_(C:i+1)^top) trace(W_(i-1:1)^top W_(i-1:1)))\
+  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_(i, j) (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
+$
+
+Since products of *symmetric* PSD matrices are still (possibly non-symmetric) PSD, every term in the numerator is positive, and
+$
+  (norm([W_(C:i:1)]_i^top [W_(C:i:1)]_i (gradc_1 kronecker input_1))^2) / (norm([W_(C:i:1)]_i (gradc_1 kronecker input_1))^2 dot norm([W_(C:i:1)]_i)^2)
+  =& (sum_(i, j) (gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / (sum_(i, j) (gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input_1) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
+  >=& min_(i, j)  ((gradc_1^top W_(C:j+1) W_(C:j+1)^top W_(C:i+1) W_(C:i+1)^top gradc_1) dot (input_1^top W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top W_(i-1:1) input_1)) / ((gradc_1^top W_(C:i+1) W_(C:i+1)^top gradc_1) (input_1^top W_(i-1:1)^top W_(i-1:1) input_1) trace(W_(C:j+1) W_(C:j+1)^top) trace(W_(j-1:1)^top W_(j-1:1)))\
+  =& min_(i, j)  ((gradc_1^top U_C mat(Sigma^(2(L-j+1 + L-i+1)), 0; 0, 0) U_C^top gradc_1) dot (input_1^top V_1 mat(Sigma^(2(i+j-2)), 0; 0, 0) V_1^top input_1)) / ((gradc_1^top U_C mat(Sigma^(2(L-i+1)), 0; 0,0) U_C^top  gradc_1) (input_1^top V_1 mat(Sigma^(2(i-1)), 0; 0, 0) V_1^top input_1) trace(Sigma^(2(L-j+1))) trace(Sigma^(2(j-1))))\
+  =& min_(i, j)  ((gradc_1^top U'_C Sigma^(2(L-j+1 + L-i+1)) U'_C^top gradc_1) dot (input_1^top V'_1 Sigma^(2(i+j-2)) V'_1^top input_1)) / ((gradc_1^top U'_C Sigma^(2(L-i+1)) U'_C^top  gradc_1) (input_1^top V'_1 Sigma^(2(i-1)) V'_1^top input_1) trace(Sigma^(2(L-j+1))) trace(Sigma^(2(j-1))))\
+$
+
+
+
 #include "lemmas.typ"
+
+
+= Pure MSE
+
+#assumption[
+  Both tasks are trained using MSE losses $loss(param, X, Y) = 1/2 norm(W_(L:1) X - Y)^2$.
+]
+
+As a result, we can use the training dynamic from @yaras_law_2023 for MSE-trained DLNs.
+
+Under MSE loss, the gradient is 
+$
+  grad_(W_l) loss = W_(L:l+1)^top W_(L:1) X X^top W_(l-1:1)^top - W_(L:l+1)^top Y X^top W_(l-1:1)^top.
+$
+
+== Hessian trace
+
+Explicit form of Hessian will be a 4-D tensor, which can be very complicated. We use Hutchinson trace estimation: given any random vector $r$ such that $ex(r r^top) = I$, one has $trace(A) = ex(r^top A r)$. We can then postpone taking the second derivative after an inner product:
+$
+  trace(H) 
+  =& ex(r^top (partial nabla_(param^top) l)/(partial param) r)
+  =&  ex(r^top (partial nabla_(param^top) l  times r)/(partial param))
+  =&  ex(r^top (partial inner(nabla_(param^top) l, r))/(partial param)).
+$
+Taking derivatives of a scalar inner product will be much easier.
+
+Following this outline, let $r = {R_i}_{i=1}^L$ be a set of random matrices where all entries are mutually independent, centered and has variance $1$. With such construction, we have $ex(r r^top) = I$. First compute the inner product:
+$
+  inner(nabla_(param^top) loss, r)
+  =& sum_i inner(grad_(W_i) loss, R_i)
+  =  sum_i trace(R_i^top grad_(W_i) loss )\
+  =&  sum_i (trace(R_i^top W_(L:i+1)^top W_(L:1) X X^top W_(i-1:1)^top) - trace(R_i^top W_(L:i+1)^top Y X^top W_(i-1:1)^top ))\
+  =&  sum_i (trace( W_(L:1)  X X^top (W_(L:i+1) R_i W_(i-1:1))^top) - trace(R_i^top W_(L:i+1)^top Y X^top W_(i-1:1)^top )).
+$
+Then take derivatives of the inner product:
+$
+  dd inner(nabla_(param^top) loss, r) = trace(((partial inner(nabla_(param^top) l, r))/(partial param))^top dd W_(l))
+  =& sum_i (dd trace(W_(L:1)  X X^top (W_(L:i+1) R_i W_(i-1:1))^top) - dd trace(R_i^top W_(L:i+1)^top Y X^top W_(i-1:1)^top ))\
+  =& sum_i trace( (dd W_(L:1))  X X^top (W_(L:i+1) R_i W_(i-1:1))^top) + sum_i (trace( W_(L:1)  X X^top dd (W_(L:i+1) R_i W_(i-1:1))^top)  - dd trace(R_i^top W_(L:i+1)^top Y X^top W_(i-1:1)^top ))\
+  =& trace( W_(L:l+1) dd W_l W_(l+1:1)  X X^top (sum_i W_(L:i+1) R_i W_(i-1:1))^top)
+    + sum_(i ) trace( (W_(L:1)  X - Y) X^top dd (W_(L:i+1) R_i W_(i-1:1))^top)\
+$
+
+We do not expand the terms, but directly replace $dd W_(l)$ with $R_l$：
+$
+  trace(H) 
+  =&  ex(((partial inner(nabla_(param^top) l, r))/(partial param))^top r^top)
+  =  ex(sum_l trace(((partial inner(nabla_(param^top) l, r))/(partial param))^top R_l))\
+  =& sum_l ex(trace( W_(L:l+1) R_l W_(l+1:1)  X X^top (sum_i W_(L:i+1) R_i W_(i-1:1))^top)
+    + sum_(i ) trace( (W_(L:1)  X - Y) X^top dd (W_(L:i+1) R_i W_(i-1:1))^top) |_(dd W_l = R_l))\
+  =& sum_l sum_i ex(trace( W_(L:l+1) R_l W_(l+1:1)  X X^top ( W_(L:i+1) R_i W_(i-1:1))^top)
+    + trace( (W_(L:1)  X - Y) X^top dd (W_(L:i+1) R_i W_(i-1:1))^top) |_(dd W_l = R_l))\
+  =& sum_l ex(trace( W_(L:l+1) R_l W_(l+1:1)  X X^top ( W_(L:l+1) R_l W_(l-1:1))^top) + trace( (W_(L:1)  X - Y) X^top dd (W_(L:l+1) R_l W_(l-1:1))^top) |_(dd W_l = R_l))\
+  =& sum_l ex(trace( W_(L:l+1) R_l W_(l+1:1)  X X^top ( W_(L:l+1) R_l W_(l-1:1))^top))\
+  =& sum_l ex(norm(W_(L:l+1) R_l W_(l+1:1)  X)^2)
+$
+
+== Product with Gradients
+
+
+After setting $Phi = Y X^top$, then the gradient can be simplified as 
+$
+  grad_(W_l) loss = W_(L:l+1)^top (W_(L:1) X X^top - Phi) W_(l-1:1)^top.
+$
+
+
+Let $G^2_l := W_(L:l+1)^top (W_(L:1) X_2 X_2^top - Phi_2) W_(l-1:1)^top$ be the gradient of at the *start* of the second task. Replacing $R_i$ with $G^2_i$ of the previous subsection leads to
+$
+  (g_2^top H g_2)
+  =& norm(sum_i W_(L:i+1) G^2_i W_(i-1:1) X_1)^2 + 2 sum_(i < j) trace((W_(L:1) X_1 X_1^top - Phi_1) times (W_(L:1)[W_i/G^2_i, W_j / G^2_j]))
+$
+
+=== Simplifying $norm(sum_i W_(L:i+1) G^2_i W_(i-1:1) X_1)^2$ 
+
+$
+  norm(sum_i W_(L:i+1) G^2_i W_(i-1:1) X_1)^2
+  =& norm(sum_i W_(L:i+1) W_(L:i+1)^top (W_(L:1) X_2 X_2^top - Phi_2) W_(i-1:1)^top W_(i-1:1) X_1)^2
+$
+
+
+#assumption("Random Domain Shift")[
+  Assume $Y_2 = Y_2 = Y$ and $X_2 = S X$, where $S$ is a random orthogonal matrix, whose generation is specified later.
+  As a result, we have $Phi_2 = Phi_1 S^top = Phi S^top$.
+]
+$
+  ex(p: S, norm(sum_i W_(L:i+1) G^2_i W_(i-1:1))^2)
+  =& ex(p:S, norm(sum_i W_(L:i+1) W_(L:i+1)^top (W_(L:1) - Phi S^top) W_(i-1:1)^top W_(i-1:1))^2)\
+  =& ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2)
+    + ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)\
+    &- 2 ex(p: S, (sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^top (sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1)))\
+  =& ex(p:S, norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2)
+    + ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)\
+    &- 2 (sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^top (sum_i W_(L:i+1) W_(L:i+1)^top Phi times ex(p: S, S^top) W_(i-1:1)^top W_(i-1:1))
+$
+#assumption[
+  Assume as in @yaras_law_2023 that $X X^top = I$.
+]<assumption:whitened_data>
+#assumption[
+  Assume $S$ is centered. This can be done by first some how generating a random orthogonal matrix $S_0$, then sampling $s in {+1, -1}$ and finally generating $S = s dot S_0$. 
+]
+$
+  ex(p: S, norm(sum_i W_(L:i+1) G^2_i W_(i-1:1))^2)
+  =& norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2
+    + ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)
+$
+
+$
+  ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)
+  =&  ex(p: S, sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1) S Phi^top W_(L:j+1) W_(L:j+1)^top))\
+  =&   sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top Phi ex(p: S,S^top W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1) S) Phi^top W_(L:j+1) W_(L:j+1)^top)\
+$
+
+Now focus on $ex(p: S, S^top A S)$:
+$
+  ex(p: S, S^top A S)_(i, j)
+  =&  ex(p: S, sum_(k, l) (S^top)_(i, k) A_(k, l) S_(l, j))
+  =  ex(p: S, sum_(k, l) S_(k, i) A_(k, l) S_(l, j))
+$
+#assumption[
+  Assume $S$ is generated as follows: first generate a random orthogonal matrix $S_0$, then samples $s_i in {+1, -1}$ and finally set $S = S_0 "Diag"(s)$.
+]
+As a result, given $S_(l, j)$, the sign of $S_(k, i)$ is independent if $i != j$ and $ex(S_(k, i) mid S_(l, j)) = 0$. As a result, $ex(p: S, S^top A S)$ is diagonal, whose diagonal entries are
+$
+  ex(p: S, S^top A S)_(i, i)
+  =&  ex(p: S, sum_(k, l) S_(k, i) A_(k, l) S_(l, i))
+  = ex(p: S, S_(dot, i)^top A S_(dot, i))\
+  =& trace(A times ex(S_(dot, i) S_(dot, i)^top)) = trace(A times variance(S_(dot, i))).
+$
+
+#assumption[
+  Assume $S_0$ is generated uniformly. Then, $S_(dot, i) = s_i dot (S_0)_(dot, i)$ distributes uniformly on the unit sphere, and $variance(S_(dot, i)) = 1/(dim input) dot I$.
+]
+As a result, we have
+$
+  ex(p: S, S^top A S)_(i, i) =& trace(A) / (dim input),\
+  ex(p: S, S^top A S) =& trace(A) / (dim input) I,\
+  ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)
+  =&   sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top Phi ex(p: S,S^top W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1) S) Phi^top W_(L:j+1) W_(L:j+1)^top),\
+  =&   sum_(i, j) trace(W_(L:i+1) W_(L:i+1)^top Phi trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) / (dim input) I Phi^top W_(L:j+1) W_(L:j+1)^top),\
+  =&   1 / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top Phi  Phi^top W_(L:j+1) W_(L:j+1)^top),\
+  =&   1 / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top Phi  Phi^top W_(L:j+1) W_(L:j+1)^top),\
+  ex(p: S, norm(sum_i W_(L:i+1) G^2_i W_(i-1:1))^2)
+  =& norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2
+    + 1 / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top Phi  Phi^top W_(L:j+1) W_(L:j+1)^top)
+$
+
+== Effective Rank of $H$
+
+#assumption[
+  Assume the empirical loss is extremely close to zero. As a result, $norm(W_(L:1)X - Y)^2 = norm((W_(L:1) - Phi)X)^2 = norm(W_(L:1) - Phi)^2 approx 0$.
+]<assumption:interpolation>
+
+TODO: After some computation, we have
+$
+  trace(H H)
+  =& sum_(i, j) trace(W_(i-1:1) W_(j-1:1)^top W_(j-1:1) W_(i-1:1)^top) dot trace(W_(L:j+1)^top W_(L:i+1) W_(L:i+1)^top W_(L:j+1))\
+  =& sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1) ) dot trace(W_(L:i+1) W_(L:i+1)^top W_(L:j+1) W_(L:j+1)^top).
+$
+
+As a result, 
+$
+  1/erank(H) = ex(p_x)[H] = (sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1) ) dot trace(W_(L:i+1) W_(L:i+1)^top W_(L:j+1) W_(L:j+1)^top)) / trace(H)^2.
+$
+
+
+== Alignment
+
+Under @assumption:whitened_data, we have
+$
+  trace(H) = sum_l ex(norm(W_(L:l+1) R_l W_(l-1:1))^2) = sum_l norm(W_(L:l+1))^2 dot norm(W_(l-1:1))^2.
+$
+
+Under @assumption:interpolation, we have
+$
+  g_2^top H g_2 
+  approx& norm(sum_i W_(L:i+1) G^2_i W_(i-1:1))^2
+  >=& 1 / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top Phi  Phi^top W_(L:j+1) W_(L:j+1)^top).
+$
+
+#let tildeW = $tilde(W)$
+#let tildePhi = $tilde(Phi)$
+Now take all assumptions from @yaras_law_2023, we have 
+$
+  W_(i) = U_i mat(tildeW_i, 0; 0, rho_i I_m) V_i^top,
+$
+where $m = d - 2r$ with $r$ being the rank of $Phi$, $U_i$ and $V_i$ are orthogonal such that $V_i = U_(i-1)$, $rho_i <= rho = epsilon (1 - eta lambda)^T$ and $V_1$ spans the null space of $Phi$, i.e.,
+$
+  Phi = U_Phi mat(tildePhi, 0; 0, 0) V_1^top,
+$
+
+
+#assumption[
+  Assume the correlation in training data is uniform, i.e. $norm(tildePhi tildePhi^top - I)_* = delta$.
+]
+
+Therefore, we have
+$
+
+  g_2^top H g_2 
+  gt.approx & 1 / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(tildeW_(L:i+1) tildeW_(L:i+1)^top tildePhi  tildePhi^top tildeW_(L:j+1) tildeW_(L:j+1)^top)\
+  >= & 1 / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot (1 - epsilon) trace(tildeW_(L:i+1) tildeW_(L:i+1)^top tildeW_(L:j+1) tildeW_(L:j+1)^top)\
+  >= & (1 - delta) / (dim input) sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1))  dot (trace(tildeW_(L:i+1) tildeW_(L:i+1)^top tildeW_(L:j+1) tildeW_(L:j+1)^top) + II[i < L or j < L](m dot rho_(L:i+1)^2 dot rho_(L:j+1)^2 - m dot rho_(L:i+1)^2 dot rho_(L:j+1)^2))\
+  = & (1 - delta) / (dim input) (sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1))  dot (trace(tildeW_(L:i+1) tildeW_(L:i+1)^top tildeW_(L:j+1) tildeW_(L:j+1)^top) + II[i < L or j < L] dot m dot rho_(L:i+1)^2 dot rho_(L:j+1)^2) - o(L^2 epsilon (1 - eta lambda)^T))\
+  = & (1 - delta) / (dim input) (sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1))  dot trace(W_(L:i+1) W_(L:i+1)^top W_(L:j+1) W_(L:j+1)^top) - o(L^2 epsilon (1 - eta lambda)^T))\
+$
+
+Therefore, we have
+$
+  a(H, g_2)
+  =&  (dim param) dot (g_2^top H g^2) / trace(H)\
+  gt.approx & (1 - delta) dot (dim param) / (dim input) (sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top W_(L:j+1) W_(L:j+1)^top) - o(L^2 epsilon (1 - eta lambda)^T)) / trace(H)\
+  =& (1-delta) dot (dim param) / (dim input) dot trace(H) dot (sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top W_(L:j+1) W_(L:j+1)^top) - o(L^2 epsilon (1 - eta lambda)^T)) / trace(H)^2\
+  =& (1 - delta) (dim param) / (dim input) dot trace(H) dot (1/erank(H) - o(L^2 epsilon (1 - eta lambda)^T \/ trace(H)^2) )\
+$
+
+= Similarity-aware Alignment for MSE
+
+== Data Transformation
+
+#let specialOrthogonal(d) = $"SO"(#d)$
+#let makeDiagonal = "Diag"
+
+We want to transform old task data $X$ into new task in a manner where we can smoothly interpolate between fully randomness and identity.
+Reflect must be expelled because intuitively, there must be a moment between reflected transformation and identity where the reflect is gone. Therefore, we restrict the transformation to be in $specialOrthogonal(dim input)$.
+
+#assumption[
+  Input data has even dimension.
+]
+
+Since every even-order special orthogonal matrix $S$ can be block diagonalizable, #ie, there exists orthogonal matrix $Q$ and block diagonal matrix $D$ such that $S = Q D Q^top$ and $D$'s diagonal blocks are $2 times 2$ rotation matrices, for the fully random case we can try to generate $S$ by first generating uniformly random orthogonal (not necessarily special orthogonal) $Q$, a lot of $R(theta_i)$ of uniformly random $theta_i in [-pi, pi]$, where 
+$
+  R(theta) := mat(cos(theta), -sin(theta); sin(theta), cos(theta)) = exp(theta mat(0, -1; 1, 0)),
+$
+and compute $D = makeDiagonal((R(theta_i))_i)$ and $S = Q D Q^top$.
+
+#let thetas = $vec(theta)$
+For the interpolation, we let $R(t, theta) := exp(t dot theta mat(0, -1; 1,0)) = mat(cos(t theta), -sin(t theta); sin(t theta), cos(t theta))$. Other components are similar. Therefore, we let $S(t, thetas):= Q D(t, thetas) Q^top$. As a result, when $t=1$, the transformation is fully random, and when $t=0$, the transformation is identity.
+
+This procedure indeed leads to special orthogonal matrices, because $S(t, thetas) S(t, thetas)^top = Q D(t, thetas) Q^top Q D(t, thetas)^top Q^top = I$ and $det(S(t, thetas)) = det(Q) det(D(t, thetas)) det(Q^top) = det(D(t, thetas)) = 1$.
+
+Now we compute several important quantities of the consequential random transformation.
+
+=== Expectation
+
+Fix $t in [0, 1]$.
+
+$
+  ex(p: S, S)
+  =&  ex(p: thetas\, Q, Q D(t, thetas) Q^top)
+  =   ex(p:Q, Q ex(p: thetas, D(t, thetas)) Q^top)
+  =   ex(p:Q, Q makeDiagonal((ex(p: thetas, R(t, theta_i)))_i) Q^top)
+  =   ex(p:Q, Q makeDiagonal((ex(p: thetas, R(t, theta)))_i) Q^top)\
+  =&  ex(p:Q, Q makeDiagonal((1/(2pi) integral_(-pi)^pi R(t, theta) dd theta)_i) Q^top)
+  =  ex(p:Q, Q makeDiagonal(((sin pi t)/(pi t) I)_i) Q^top)
+  =  (sin pi t)/(pi t) dot I
+$
+
+=== Uncentered Covariance of Columns
+
+Fix $t$. Select a column $i$.
+
+$
+  ex(p: S, S_(dot, i) S_(dot, i)^top)
+  =&  ex(p: thetas\, Q, (Q D(t, thetas) Q^top)_(dot, i) (Q D(t, thetas) Q^top)_(dot, i)^top)
+  =   ex(p: thetas\, Q, (Q D(t, thetas) q_i) (Q D(t, thetas) q_i)^top),
+$
+where $q_i$ is the *column version* of the $i$-th row of $Q$. 
+$
+  ex(p: S, S_(dot, i) S_(dot, i)^top)
+  =&  ex(p: thetas\, Q, (Q D(t, thetas) q_i) (Q D(t, thetas) q_i)^top)
+  =&  ex(p: thetas\, Q, Q D(t, thetas) q_i q_i^top D(t, thetas)^top Q^top)
+$
+
+As a result, we have
+$
+  ex(p: S, S_(dot, i) S_(dot, i)^top)_(a, b)
+  =&  ex(p: thetas\, Q, q_a^top D(t, thetas) q_i q_i^top D(t, thetas)^top q_b)
+$
+
+==== Off-Diagonal Elements
+
+First, assume $a != b$. Then at least one of them is $!= i$. Without loss of generality, assume that is $b$.
+Then, we have
+$
+  ex(p: S, S_(dot, i) S_(dot, i)^top)_(a, b)
+  =&  ex(p: thetas\, Q, q_a^top D(t, thetas) q_i q_i^top D(t, thetas)^top q_b)\
+  =&  ex(p: thetas, ex(p: (q_a, q_i), q_a^top D(t, thetas) q_i q_i^top D(t, thetas)^top ex(p: q_b, q_b | q_a\, q_i)))
+$
+
+#assumption[Input dimension is $>2$.]
+
+Since $specialOrthogonal(dim x)$ is a group and $Q$ is sampled from the uniform distribution over it, then for any $P in specialOrthogonal(dim x)$, we have $distribution(Q) = distribution(Q times P)$. Specifically, select $P$ is almost identity except that the $b$-th diagonal element is $-1$. Then $distribution(Q) = distribution(Q times P)$, $distribution(Q mid q_a\, q_i) = distribution(P Q mid P^top q_a\, P^top q_i)$, and finally $distribution(q_b mid q_a\, q_i) = distribution(-q_b mid q_a\, q_i)$.
+As a result, $ex(p: q_b, q_b | q_a\, q_i) = 0$.
+
+Finally, off-diagonal elements are zero.
+
+==== Diagonal Elements
+
+Now consider the diagonal elements. We have
+$
+  ex(p: S, S_(dot, i) S_(dot, i)^top)_(a, a)
+  =&  ex(p: thetas\, Q, q_a^top D(t, thetas) q_i q_i^top D(t, thetas)^top q_a).
+$
+
+===== $a != i$
+
+Assume $a != i$ and $a' != i$. By a similar argument on the symmetry, we have $ex(p: S, S_(dot, i) S_(dot, i)^top)_(a, a) = ex(p: S, S_(dot, i) S_(dot, i)^top)_(a', a')$.
+
+Since $trace(ex(p: S, S_(dot, i) S_(dot, i)^top)) = ex(trace(S_(dot, i)^top S_(dot, i))) = ex(norm(S_(dot, i)^top)) = 1$ by orthogonality, we only need to calculate the diagonal element with $a = i$ and then subtract it from $1$ and amortize to other diagonal elements.
+
+===== $a = i$
+
+Assume $a = i$. Now we focus on 
+$
+  ex(p: S, S_(dot, i) S_(dot, i)^top)_(i, i)
+  =&  ex(p: thetas\, Q, q_i^top D(t, thetas) q_i q_i^top D(t, thetas)^top q_i)\
+  =&  ex(p: thetas\, Q, sum_(k=1)^((floor((dim input) /2)) q_(i, k)^top R(t, theta_k) q_(i, k)) (sum_k q_(i, k)^top R(t, theta_k)^top q_(i, k) ))\
+  =&  ex(p: thetas\, Q, (sum_(k=1)^(floor((dim input) /2)) q_(i, k)^top R(t, theta_k) q_(i, k)) (sum_k q_(i, k)^top R(t, -theta_k) q_(i, k) )),
+$
+where $q_i$ is partitioned into $2 times 1$ segments and $q_(i, k)$ indicates the $k$-th segment.
+
+Inner product $q_(i, k)^top R(t, theta_k) q_(i, k)$ is exactly the self inner product after rotation of $t dot theta_k$, which is simply $norm(q_(i, k))^2 cos t theta_k$. As a result, we have
+$
+
+  ex(p: S, S_(dot, i) S_(dot, i)^top)_(i, i)
+  =&  ex(p: thetas\, Q, (sum_(k)  norm(q_(i, k))^2 cos t theta_k) (sum_(k)  norm(q_(i, k))^2 cos (-t theta_k)))
+  =  ex(p: thetas\, Q, (sum_(k)  norm(q_(i, k))^2 cos t theta_k) (sum_(k)  norm(q_(i, k))^2 cos (t theta_k)))\
+  =&  ex(p: thetas\, Q, sum_(k)  norm(q_(i, k))^4 cos^2 t theta_k + sum_(k, l) norm(q_(i, k))^2 dot norm(q_(i, l))^2 dot cos(t theta_k) dot cos(t theta_l))
+  =  ex(p: Q, 1/4 (2 + (sin(2 pi t)) / (pi t)) sum_(k)  norm(q_(i, k))^4  + (sin(pi t)/(pi t))^2 sum_(k, l) norm(q_(i, k))^2 dot norm(q_(i, l))^2)\
+  =&  ex(p: Q, 1/4 (2 + (sin(2 pi t)) / (pi t)) sum_(k)  norm(q_(i, k))^4 -  (sin(pi t)/(pi t))^2 sum_k norm(q_(i, k))^4 + (sin(pi t)/(pi t))^2 sum_k norm(q_(i, k))^4  + (sin(pi t)/(pi t))^2 sum_(k, l) norm(q_(i, k))^2 dot norm(q_(i, l))^2)\
+  =&  ex(p: Q, (1/4 (2 + (sin(2 pi t)) / (pi t)) - (sin(pi t)/(pi t))^2) sum_(k)  norm(q_(i, k))^4 + (sin(pi t)/(pi t))^2 (sum_k norm(q_(i, k))^2)^2 )\
+  =&  ex(p: Q, (1/4 (2 + (sin(2 pi t)) / (pi t)) - (sin(pi t)/(pi t))^2) sum_(k)  norm(q_(i, k))^4 + (sin(pi t)/(pi t))^2)\
+  =&   (1/2 + 1/16 cos^2 (pi t) - (sin(pi t) / (pi t) - 1/4 cos(pi t))^2)  sum_(k) ex(p: Q, norm(q_(i, k))^4) + (sin(pi t)/(pi t))^2\
+$
+
+If we focus on $q_(i)$, then it will be uniformly distributed on the unit sphere surface. Therefore, $ex(p: Q, norm(q_(i, k))^4)$ will be the forth moment of the length of the random unit vector's projection on to a 2-dimensional subspace.
+Since the forth moment of lengths only cares about lengths instead of directions, we try to remove this degree of of freedom. To this end, consider the uniform random vector is generated by normalized Gaussian: Let $G ~ cal(N)(0, I)$, then $q = G/norm(G)$. Therefore, we have
+$
+  p(x_1, x_2) =& p(G_1/norm(G), G_2/norm(G)),
+  p(sqrt(x_1^2 + x_2^2)) = p(sqrt(G_1^2 + G_2^2)/norm(G)) 
+$
+
+
 
 #bibliography("ref.bib")
