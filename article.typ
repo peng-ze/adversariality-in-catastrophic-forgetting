@@ -661,25 +661,29 @@ $
 
 
 #assumption("Random Domain Shift")[
-  Assume $Y_2 = Y_2 = Y$ and $X_2 = S X$, where $S$ is a random orthogonal matrix, whose generation is specified later.
-  As a result, we have $Phi_2 = Phi_1 S^top = Phi S^top$.
+  Assume $(X_2, Y_2)$ is chosen randomly according to some distribution.
 ]
 $
-  ex(p: S, norm(sum_i W_(L:i+1) G^2_i W_(i-1:1))^2)
-  =& ex(p:S, norm(sum_i W_(L:i+1) W_(L:i+1)^top (W_(L:1) - Phi S^top) W_(i-1:1)^top W_(i-1:1))^2)\
-  =& ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2)
-    + ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)\
-    &- 2 ex(p: S, (sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^top (sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1)))\
-  =& ex(p:S, norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2)
-    + ex(p: S, norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi S^top W_(i-1:1)^top W_(i-1:1))^2)\
-    &- 2 (sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^top (sum_i W_(L:i+1) W_(L:i+1)^top Phi times ex(p: S, S^top) W_(i-1:1)^top W_(i-1:1))
+  ex(p: (X_2, Y_2), norm(sum_i W_(L:i+1) G^2_i W_(i-1:1) X_1)^2)
+  =& ex(p:(X_2, Y_2), norm(sum_i W_(L:i+1) W_(L:i+1)^top (W_(L:1) X_2 X_2^top - Phi_2) W_(i-1:1)^top W_(i-1:1) X_1)^2)\
+  =& ex(p: (X_2, Y_2), norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top W_(i-1:1) X_1)^2)
+    + ex(p: (X_2, Y_2), norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi_2 W_(i-1:1)^top W_(i-1:1) X_1)^2)\
+    &- 2 dot ex(p: (X_2, Y_2), (sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top W_(i-1:1) X_1)^top (sum_i W_(L:i+1) W_(L:i+1)^top Y X_2^top W_(i-1:1)^top W_(i-1:1) X_1))\
 $
+#assumption[
+  Assume $X_2$ is centered, #ie given $Y_2$, $distribution(X_2 mid Y_2) = distribution(-X_2 mid Y_2)$.
+]
+
+Since the cross term has an odd number of $X_2$ as factors, it is $0$ after taking expectation. As a result, we have
+$
+  ex(p: (X_2, Y_2), norm(sum_i W_(L:i+1) G^2_i W_(i-1:1) X_1)^2)
+  =& ex(p: (X_2, Y_2), norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top W_(i-1:1) X_1)^2)
+    + ex(p: (X_2, Y_2), norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi_2 W_(i-1:1)^top W_(i-1:1) X_1)^2)\
+$
+
 #assumption[
   Assume as in @yaras_law_2023 that $X X^top = I$.
 ]<assumption:whitened_data>
-#assumption[
-  Assume $S$ is centered. This can be done by first some how generating a random orthogonal matrix $S_0$, then sampling $s in {+1, -1}$ and finally generating $S = s dot S_0$. 
-]
 $
   ex(p: S, norm(sum_i W_(L:i+1) G^2_i W_(i-1:1))^2)
   =& norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2
@@ -752,6 +756,13 @@ $
   trace(H) = sum_l ex(norm(W_(L:l+1) R_l W_(l-1:1))^2) = sum_l norm(W_(L:l+1))^2 dot norm(W_(l-1:1))^2.
 $
 
+The expected norm of the new-task gradient is
+$
+  norm(g_2^2) 
+  =& ex(sum_i norm(G^2_i)^2)\
+  =& ex(sum_i norm(W_(L:i+1) (W_(L:1) X_2 X_2^top - Phi_2) W_(i-1:1)^top)^2)\
+$
+
 Under @assumption:interpolation, we have
 $
   g_2^top H g_2 
@@ -794,6 +805,237 @@ $
   =& (1-delta) dot (dim param) / (dim input) dot trace(H) dot (sum_(i, j) trace(W_(i-1:1)^top W_(i-1:1) W_(j-1:1)^top W_(j-1:1)) dot trace(W_(L:i+1) W_(L:i+1)^top W_(L:j+1) W_(L:j+1)^top) - o(L^2 epsilon (1 - eta lambda)^T)) / trace(H)^2\
   =& (1 - delta) (dim param) / (dim input) dot trace(H) dot (1/erank(H) - o(L^2 epsilon (1 - eta lambda)^T \/ trace(H)^2) )\
 $
+
+== Refined Alignment Bound
+
+Experiments show that the ignored component in $g_2^top H g_2$ is in fact the main term.
+
+
+Now we re-bound the alignment:
+
+$
+
+  a
+  :=& dim param dot ex(g_2^top H g_2) / (trace(H) dot ex(norm(g_2)^2))\
+  approx& dim param dot ex(norm(sum_i W_(L:i+1) G^2_i W_(i-1:1) X_1)^2) / (sum_(i) norm(W_(L:i+1))^2 dot norm(W_(i-1:1) X_1)^2 dot ex(sum_i norm(G^2_i)^2)) \
+  =& dim param dot ex(norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top W_(i-1:1) X_1)^2 + norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi_2 W_(i-1:1)^top W_(i-1:1) X_1)^2) / (sum_(i) norm(W_(L:i+1))^2 dot norm(W_(i-1:1) X_1)^2 dot ex(sum_i norm(W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top)^2 + sum_i norm(W_(L:i+1)^top Phi_2 W_(i-1:1)^top)^2)) \
+$
+
+This value is complicated and difficult to analyze. We try the following fact $(p_1 + p_2) / (q_1 + q_2) >= min(p_1/q_1, p_2 / q_2)$ for $p_1, p_2 >= 0$ and $q_1, q_2 > 0$ to obtain
+$
+  a >= dim param dot min(ex(norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top W_(i-1:1) X_1)^2) / (sum_(i) norm(W_(L:i+1))^2 dot norm(W_(i-1:1) X_1)^2 dot ex(sum_i norm(W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top)^2)), ex(norm(sum_i W_(L:i+1) W_(L:i+1)^top Phi_2 W_(i-1:1)^top W_(i-1:1) X_1)^2) / (sum_(i) norm(W_(L:i+1))^2 dot norm(W_(i-1:1) X_1)^2 dot ex(sum_i norm(W_(L:i+1)^top Phi_2 W_(i-1:1)^top)^2))) 
+$
+Interestingly, the first entries is irrelevant to the target $Y$ and we call it the target-agnostic part. The second entry is the target-dependent part.
+From experiments we know the target-agnostic part can be reasonably large but the -dependent one is not necessarily large. Nevertheless, we still continue and focus on the -agnostic part. Hopefully it leads to some basic understanding and technique to play with such complicated regroup-and-compare structure.
+
+=== The Target-Agnostic Part
+
+#let agnosticPart = $a_"ag"$
+
+Now we focus on 
+$
+  agnosticPart := ex(norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top W_(i-1:1) X_1)^2) / (sum_(i) norm(W_(L:i+1))^2 dot norm(W_(i-1:1) X_1)^2 dot ex(sum_i norm(W_(L:i+1)^top W_(L:1) X_2 X_2^top W_(i-1:1)^top)^2))
+$
+
+It is still difficult to analyze. 
+Intuitively, we hope the result can be related to the rank of the weights or the Hessian. Therefore, we try to figure out how this value is related to ranks. 
+The connection is seemingly very vague and we need some concrete example to illustrate the connection.
+The relationship between the old and new data $X_2, X_1$ is very annoying and thus the example must somehow get rid of the new and old task. Fortunately, this can be done by assuming $X_1$ and $X_2$ are both close to being orthogonal:
+
+#example(title: [Example (Whitened Data)])[
+  Assume $X_1, X_2$ are whitened: $X_1 X_1^top = X_2 X_2^top = I$.
+  As a result, we have
+  $
+    agnosticPart
+    =&  norm(sum_i W_(L:i+1) W_(L:i+1)^top W_(L:1) W_(i-1:1)^top W_(i-1:1))^2 / (sum_(i) norm(W_(L:i+1))^2 dot norm(W_(i-1:1))^2 dot sum_i norm(W_(L:i+1)^top W_(L:1)  W_(i-1:1)^top)^2)
+  $
+
+
+  Now we test the effects of rank by conducting "theoretical experiments": 
+  #grid(columns: (1fr, 1fr), inset: 4pt)[
+    *Low-Rank Case*
+
+    Assume the weights all have rank 1 and the singular vectors are somehow aligned. Specifically, we assume $W_i = W = e_1 e_1^top$.
+
+    We have $W W = e_1 e_1^top e_1 e_1^top = e_1 e_1^top = W$
+  ][
+    *Full-Rank Case*
+
+    Assume the weights all have full rank. Specifically, we assume $W_i = I$.
+
+    We have $W W = I = W$.
+  ]
+
+  In both cases, we have $W W = W$ and thus 
+  $
+    agnosticPart
+    =& norm(sum_i W)^2 / (sum_(i) norm(W)^2 dot norm(W)^2 dot sum_i norm(W)^2)
+    = norm(L W)^2 / (L dot norm(W)^2 dot norm(W)^2 dot L dot norm(W)^2)
+    =  1/ norm(W)^4
+  $
+
+  #grid(columns: (1fr, 1fr), inset: 4pt)[
+    Since $norm(W)^2 = 1$, we have $agnosticPart = 1$.
+
+  ][
+    Since $norm(W)^2 = norm(I)^2 = dim input$, we have $agnosticPart = 1 / (dim^2 input)$.
+  ]
+
+  Therefore, the rank has significant impact on the target-agnostic alignment.
+]
+
+#example(title: [Example (Inter-Layer Alignment v.s. Rank)])[
+  Again assume $X X^top = I$.
+  Also assume DLN has only 2 square layers, and the alignment becomes
+  $
+    agnosticPart 
+    =& norm(W_2 W_2^top W_2 W_1 + W_2 W_1 W_1^top W_1)^2 / ((norm(I)^2 dot norm(W_1)^2 + norm(W_2)^2 dot norm(I)^2) dot (norm(W_2^top W_2 W_1)^2 + norm(W_2 W_1 W_1^top)^2))\
+    =& 1/(dim input) dot norm(Sigma_2^3 V_2^top U_1 Sigma_1 + Sigma_2 V_2^top U_1 Sigma_1^3)^2 / ((norm(Sigma_1)^2 + norm(Sigma_2)^2) dot (norm(Sigma_2^2 V_2^top U_1 Sigma_1)^2 + norm(Sigma_2 V_2^top U_1 Sigma_1^2)^2)),
+  $
+  which is related to the inter-layer alignment characterized by $S = V_2^top U_1$ that is orthogonal.
+
+  We wonder whether we can develop an alignment-agnostic (worst case alignment) bound by taking the minimum of the alignment over all orthogonal $S$.
+  We run the following Mathematica "experiment" for the 2-dimension wide case (to ease parameterizing $S$):
+  ```mathematica
+  Manipulate[FNorm2 = Function[A, Tr[A . Transpose[A]]]; 
+    Sigma1 = DiagonalMatrix[{r, 0.1}]; Sigma2 = DiagonalMatrix[{r, 0.1}];
+    ratio = 
+      Function[t, 
+      FNorm2[
+        Sigma2 . Sigma2 . Sigma2 . S[t] . Sigma1 + 
+          Sigma2 . S[t] . Sigma1 . Sigma1 . 
+          Sigma1]/((FNorm2[Sigma1] + 
+            FNorm2[Sigma2]) (FNorm2[Sigma2 . Sigma2 . S[t] . Sigma1] + 
+            FNorm2[Sigma2 . S[t] . Sigma1 . Sigma1]))]; 
+    {Plot[{ratio[t], 0, 0.5}, {t, 0, 2 Pi}, PlotRange -> {0, 1}], {MatrixForm[Simplify[Sigma2]], MatrixForm[Simplify[S[Pi/2] . Sigma1]]}}, 
+  {r, 0.1, 20}]
+  ```
+  Unfortunately, it shows that rank does not affect the works case alignment (depth of "spikes"), although rank significantly affects the range (width of "spikes") of inter-layer alignment to have good alignment. The numerical results also suggest when $S$ fully misaligns $Sigma_1$ and $Sigma_2$, the worst case alignment is achieved. 
+  The worst case alignment is determined by the difference between $Sigma_1$ and $Sigma_2$, instead.
+
+  This results suggest we must consider the inter-layer alignment to develop a rank-dependent alignment bound.
+  Nevertheless, the impact of the rank and "width" may be very imperative because in wider networks, the inter-layer alignment may be much worse considering the curse of dimensionality. In this case, a wide spike ensures the practical network still has good alignment. 
+  Low-rankness also improves the best alignment. If the inter-layer alignment is empirically good or moderate, the alignment will be heavily impacted by rank.
+]
+
+#example(title: [Example (Effects of Inter-Layer Alignment on $L_2$ Regularization and Flatness)])[
+  Assume as above.
+
+  We wonder whether inter-layer alignment can be imposed by some implicit regularization of (S)GD. Candidates include $L_2$ regularization and flatness. Under $2$-layer and square setting, they turn out to coincide since $norm(H)_F^2 = dim input dot (norm(Sigma_1)^2 + norm(Sigma_2)^2) prop norm(W_1)^2 + norm(W_2)^2$.
+  Therefore, we only care about whether $L_2$ regularization benefits from inter-layer alignment. This hints at that the inter-layer alignment can also be imposed by flatness bias, even though through are more complicated paths for deeper networks.
+
+  Therefore, we seek to change $(Sigma_1, Sigma_2)$ to reduce $L_2$ norm while keeping $Sigma_2 S Sigma_1$ unchanged.
+  Consider the following example: $S$ is a permutation matrix. Then $Sigma_2 S Sigma_1 = Sigma_2 S Sigma_1 S^top S$ can be seen as the mis-permuted inner product between the singular values. Since the same set of values has the largest inner product when they are aligned, such configuration is suboptimal. If one replace $S$ by $I$ in $Sigma_2 S Sigma_1 S^top$, then we will have a diagonal matrix with strictly larger diagonal entries. Then by reducing diagonals in $Sigma_1$, we can compensate the increase by the aligning, leaving $Sigma'_2 Sigma'_1 S^top S = Sigma_2 S Sigma_1$ unchanged while $norm(Sigma'_2)^2 + norm(Sigma'_1)^2$ reduced.
+
+  This example suggests flatness indeed benefit from alignment.
+]
+
+However, in the above approximation-theoretic example, the flatter or $L_2$-smaller alternative may be far from the current minima and there is seemingly no guarantee that optimizer will prefer them. 
+We need a better alternative, that is at least connected to the current minima. Then with suitable regularization or large learning rates, the optimizer will move to the flatter solution. 
+
+#TODO[
+  Derive an attempt where the top Hessian eigenvalue is used to measure flatness instead of Hessian trace. The former is preferred because many flatness theories and stability argument are based on the top eigenvalue instead of the trace.
+]
+
+#attempt[
+  Assume that $X X^top = I$ and DLN is square and 2-layered. The alignment then is as above. $L_2$ regularization loss is $norm(Sigma_2)^2 + norm(Sigma_1)^2$.
+
+
+  #let altSigma = $tilde(Sigma)$
+  Now we seek whether there are adjacent $(altSigma_1, altSigma_2)$ such that
+  $
+    altSigma_2 S altSigma_2 = Sigma_2 S Sigma_1
+  $
+  and $F := norm(altSigma_1)^2 + norm(altSigma_2)^2$ is smaller.
+The constraint can be rewritten as $C(altSigma_1, altSigma_2) := altSigma_2 S altSigma_2 - Sigma_2 S Sigma_1 = 0$ or ${C_(i, j) = 0}$ holds at the same time.
+  Then we seek whether there exists a direction of modification from $(Sigma_1, Sigma_2)$ that is perpendicular to all $(partial C_(i, j)) / (partial (altSigma_1, altSigma_2)) = 0$ and is not perpendicular to $(partial F) / (partial (altSigma_1, altSigma_2)) = vectorize(altSigma_1, altSigma_2)$.
+
+  Computing the gradients:
+  #grid(columns: (1fr, 1fr, 0.5fr))[
+    $
+      dd C_(i, j)
+      =& dd trace((altSigma_2 S altSigma_1)_(i, j))
+      = dd trace(e_i^top altSigma_2 S altSigma_1 e_j)\
+      =& trace(e_j e_i^top dd altSigma_2 S altSigma_1) + trace(e_j e_i^top altSigma_2 S dd altSigma_1)\
+      =& trace(S altSigma_1 e_j e_i^top dd altSigma_2 ) + trace(e_j e_i^top altSigma_2 S dd altSigma_1)\
+    $
+  ][
+    $
+      (partial C_(i, j)) / (partial altSigma_2) |_(altSigma_1 = Sigma_1) 
+      =& e_i e_j^top Sigma_1^top S^top = e_i e_j^top Sigma_1 S^top \
+    $
+  ][
+    $
+      (partial C_(i, j)) / (partial altSigma_1) |_(altSigma_2 = Sigma_2)
+      =& S^top Sigma_2 e_i e_j^top.
+    $
+  ]
+
+
+  Focus on the gradient w.r.t. $altSigma_2$ and vectorize it:
+  $
+    (partial C_(i, j)) / (partial vectorize(altSigma_2)) |_(altSigma_1 = Sigma_1) 
+    = vectorize(e_i e_j^top Sigma_1 S^top)
+    = vectorize([(Sigma_1 S^top)_(j, dot) at i])
+    = vectorize([sigma_(1, j) dot S_(dot, j)^top at i])
+  $
+  The following is similar for gradients #wrt $altSigma_1$. However, we use column vectorization for simplicity. Note that the full $(partial C_(i, j)) / (partial vectorize(altSigma_1, altSigma_2))$ is done by concatenating the two vectorized gradients and using different vectorization axis does not induce interference.
+  $
+    (partial C_(i, j)) / (partial colvectorize(altSigma_1)) |_(altSigma_2 = Sigma_2)
+    =& colvectorize(S^top Sigma_2 e_i e_j^top)
+    =& colvectorize([(S^top Sigma_2)_(dot, i) at (dot, j)])
+    =& colvectorize([sigma_(2, i) dot S_(i, dot)^top at (dot, j)])
+  $
+
+  Now observe the structure of the above gradients. One can see that (the non-zeros ones of ) $altSigma_2$-gradients are orthogonal:
+  - If two gradients correspond to different $i$, then they will different "rows" to hold the only non-zero row and they will have zero inner product.
+  - For two gradients corresponding to the same $i$, they will have different column from $S$ at the $i$-th row. Since $S$ is an orthogonal matrix, the columns are orthogonal and so are the gradients.
+  Similarly arguments can be made for $altSigma_1$-gradients. As a result, the unitized concatenated gradients form a basis: 
+  $
+    {
+      v_(i, j) = 1/sqrt(sigma_(1, j)^2 + sigma_(2, i)^2)  mat(colvectorize([sigma_(2, i) dot S_(i, dot)^top at (dot, j)]); vectorize([sigma_(1, j) dot S_(dot, j)^top at i]))
+    }_(i, j)
+  $
+
+  If the direction to reduce $F$ is fully contained in the above subspace, then any modification perpendicular to the subspace will also be perpendicular to the $F$-reducing direction. Otherwise, the residual of $F$ from the subspace is a good direction of modification (although infinitesimal).
+
+  To test where $F$ is fully contained in the subspace, we can check whether the projection of $F$ on to the subspace can fully recover the norm of $F$. That is, check whether
+  $
+    norm((partial F) / (partial (altSigma_1, altSigma_2)))^2 =^? sum_(i, j) inner(v_(i, j), (partial F) / (partial (colvectorize(altSigma_1), vectorize(altSigma_2))))^2.
+  $
+  The computation: $norm((partial F) / (partial (altSigma_1, altSigma_2)))^2 = norm(Sigma_1)^2 + norm(Sigma_2)^2$, and
+
+  $
+    sum_(i, j) inner(v_(i, j), (partial F) / (partial (colvectorize(altSigma_1), vectorize(altSigma_2))))^2
+    =& sum_(i, j) inner(1/sqrt(sigma_(1, j)^2 + sigma_(2, i)^2)  mat(colvectorize([sigma_(2, i) dot S_(i, dot)^top at (dot, j)]); vectorize([sigma_(1, j) dot S_(dot, j)^top at i])), (colvectorize(Sigma_1), vectorize(Sigma_2)))^2\
+    =& sum_(i, j) 1/(sigma_(1, j)^2 + sigma_(2, i)^2) (inner([sigma_(2, i) dot S_(i, dot)^top at (dot, j)], Sigma_1) + inner([sigma_(1, j) dot S_(dot, j)^top at i], Sigma_2))^2\
+    =& 4 sum_(i, j) (sigma_(1, j) sigma_(2, i) S_(i, j))^2/(sigma_(1, j)^2 + sigma_(2, i)^2)
+    <= 4 sum_(i, j) (sigma_(1, j) sigma_(2, i) S_(i, j))^2/(2 sigma_(1, j) sigma_(2, i))  quad quad (2 a b <= a^2 + b^2; "equality iff" sigma_(1, j) = sigma_(2, i))\
+    =& 2sum_(i, j) (sqrt(sigma_(1, j)) sqrt(sigma_(2, i)) S_(i, j))^2 
+    = 2sum_(i, j) (sqrt(Sigma_2) S sqrt(Sigma_1))_(i, j)^2 = 2norm(sqrt(Sigma_2) S sqrt(Sigma_1))^2
+    =  2 trace(Sigma_2 S Sigma_1 S^top) \
+    <=& sum_(i) 2 sigma_(1, i) sigma_(2, i) quad quad (#text(size: 8pt)[von Neumann's trace inequality; equality iff $Sigma_2$ and $S Sigma_1 S^top$ shares singular vectors, #ie $S = I$] )\
+    <=& sum_(i) (sigma_(1, i)^2 + sigma_(2, i)^2) quad quad (2 a b <= a^2 + b^2; #text[equality iff $sigma_(1, i) = sigma_(2, i)$])\
+    =&  norm(Sigma_1)^2 + norm(Sigma_2)^2.
+  $
+
+  To summarize, for 2-layer and square DLNs, a minima is locally flattest or $L_2$ regularized only if inter-layer alignment happens.
+  Otherwise, we can find adjacent minima the maintains the same functional while being flatter or more $L_2$ regularized.
+  Additional necessary conditions include isotropy and balancedness.
+]
+
+The above argument painlessly extends to deeper DLNs under $L_2$ regularization. However, it requires more efforts for flatness drives.
+
+#TODO(title: [Example (Internal Regularization Gradient)])[
+  For the quantitative version of the above analysis, we need a measure on how the network is regularized. A candidate is the residual gradient that decreases the weight norms while maintaining $W_(L:1)$ unchanged. 
+  
+  Since this gradient only affects the "internal" implementation of weights without changing the "external" behaviour of the network on any input, such residual gradients can be named as "internal" regularization gradients.
+]
+
+
+
+
+
 
 = Similarity-aware Alignment for MSE
 
