@@ -937,12 +937,13 @@ We need a better alternative, that is at least connected to the current minima. 
   Derive an attempt where the top Hessian eigenvalue is used to measure flatness instead of Hessian trace. The former is preferred because many flatness theories and stability argument are based on the top eigenvalue instead of the trace.
 ]
 
+#let altSigma = $tilde(Sigma)$
+
 #attempt[
   Assume that $X X^top = I$ and DLN is square and 2-layered. The alignment then is as above. $L_2$ regularization loss is $norm(Sigma_2)^2 + norm(Sigma_1)^2$.
 
 
-  #let altSigma = $tilde(Sigma)$
-  Now we seek whether there are adjacent $(altSigma_1, altSigma_2)$ such that
+  Now we seek whether there are adjacent (not necessarily diagonal or have positive elements) $(altSigma_1, altSigma_2)$ such that
   $
     altSigma_2 S altSigma_2 = Sigma_2 S Sigma_1
   $
@@ -993,7 +994,7 @@ The constraint can be rewritten as $C(altSigma_1, altSigma_2) := altSigma_2 S al
   Similarly arguments can be made for $altSigma_1$-gradients. As a result, the unitized concatenated gradients form a basis: 
   $
     {
-      v_(i, j) = 1/sqrt(sigma_(1, j)^2 + sigma_(2, i)^2)  mat(colvectorize([sigma_(2, i) dot S_(i, dot)^top at (dot, j)]); vectorize([sigma_(1, j) dot S_(dot, j)^top at i]))
+      v_(i, j) = II[sigma_(1, j)^2 + sigma_(2, i)^2 > 0] dot 1/sqrt(sigma_(1, j)^2 + sigma_(2, i)^2)  mat(colvectorize([sigma_(2, i) dot S_(i, dot)^top at (dot, j)]); vectorize([sigma_(1, j) dot S_(dot, j)^top at i]))
     }_(i, j)
   $
 
@@ -1024,15 +1025,155 @@ The constraint can be rewritten as $C(altSigma_1, altSigma_2) := altSigma_2 S al
   Additional necessary conditions include isotropy and balancedness.
 ]
 
-The above argument painlessly extends to deeper DLNs under $L_2$ regularization. However, it requires more efforts for flatness drives.
-
-#TODO(title: [Example (Internal Regularization Gradient)])[
+#TODO(title: [TODO (Internal Regularization Gradient)])[
   For the quantitative version of the above analysis, we need a measure on how the network is regularized. A candidate is the residual gradient that decreases the weight norms while maintaining $W_(L:1)$ unchanged. 
   
   Since this gradient only affects the "internal" implementation of weights without changing the "external" behaviour of the network on any input, such residual gradients can be named as "internal" regularization gradients.
 ]
 
+#question[
+  The above argument is surprising that all singular values are aligned. This is in wild contrast with @mulayoff_unique_2020 where only one singular vector is proved to be aligned. This may be because $L_2$ regularization is much stronger than top-eigenvalue flatness. If similar results can be proved under ideal trace-measured flatness, then it is possibly because trace-measured flatness optimality somehow put stronger constraints on all "directions". It then leads to the questions regarding the interpolation between one and all directions: when minima is locally flattest in terms of top-$k$ eigenvalues, will there be exactly $k$ singular-aligned paths?
+]
 
+The above argument painlessly extends to deeper DLNs under $L_2$ regularization. However, it requires more efforts for flatness drives.
+
+#set page(height: auto)
+#attempt[
+  Let's develop a more abstract version of the above argument's last parts.
+  Let $G_1 = (partial F)/(partial altSigma_1)$ and $G_2 = (partial F) / (partial altSigma_2)$.
+
+  Then we need to check
+  $
+    sum_(i, j) inner(v_(i, j), (colvectorize(G_1), vectorize(G_2)))^2
+    =& sum_(i, j) 1/(sigma_(1, j)^2 + sigma_(2, i)^2) (inner(S^top Sigma_2 e_i e_j^top, G_1) + inner(e_i e_j^top Sigma_1 S^top, G_2))^2
+    <= sum_(i, j) 1/(2 sigma_(1, j) sigma_(2, i)) (inner(S^top Sigma_2 e_i e_j^top, G_1) + inner(e_i e_j^top Sigma_1 S^top, G_2))^2\
+    =& sum_(i, j) 1/(2 sigma_(1, j) sigma_(2, i)) (trace(G_1^top S^top Sigma_2 e_i e_j^top) + trace(G_2^top e_i e_j^top Sigma_1 S^top))^2
+    = sum_(i, j) 1/(2 sigma_(1, j) sigma_(2, i)) (trace(G_1^top S^top Sigma_2 e_i e_j^top) + trace(Sigma_1 S^top G_2^top e_i e_j^top))^2\
+    =& sum_(i, j) 1/(2 sigma_(1, j) sigma_(2, i)) inner(Sigma_2 S G_1 + G_2 S Sigma_1, e_i e_j^top)^2\
+    =& 1/2 sum_(i, j)  inner(Sigma_2^(-1/2) (Sigma_2 S G_1 + G_2 S Sigma_1) Sigma_1^(-1/2), e_i e_j^top)^2
+    = 1/2 norm(Sigma_2^(-1/2) (Sigma_2 S G_1 + G_2 S Sigma_1) Sigma_1^(-1/2))^2\
+    =& 1/2 trace(Sigma_1^(-1/2) (G_1^top S^top Sigma_2 + Sigma_1 S^top G_2^top) Sigma_2^(-1/2) times Sigma_2^(-1/2) (Sigma_2 S G_1 + G_2 S Sigma_1) Sigma_1^(-1/2))\
+    =& 1/2 trace( (G_1^top S^top Sigma_2 + Sigma_1 S^top G_2^top) Sigma_2^(-1) (Sigma_2 S G_1 + G_2 S Sigma_1) Sigma_1^(-1))\
+    =& 1/2 trace( (G_1^top S^top Sigma_2 + Sigma_1 S^top G_2^top) (S G_1 Sigma_1^(-1) + Sigma_2^(-1) G_2 S) )\
+    =& 1/2 trace( G_1^top S^top Sigma_2 S G_1 Sigma_1^(-1) + G_1^top S^top Sigma_2 Sigma_2^(-1) G_2 S + Sigma_1 S^top G_2^top S G_1 Sigma_1^(-1) +Sigma_1 S^top G_2^top Sigma_2^(-1) G_2 S)\
+    =& 1/2 trace( G_1^top S^top Sigma_2 S G_1 Sigma_1^(-1) + Sigma_1 S^top G_2^top Sigma_2^(-1) G_2 S) + trace(G_1^top S^top G_2 S)\
+    
+  $
+
+  By experimenting with scalars and identity $S$, where $(sigma_2 g_1 + sigma_1 g_2)^2 / (2 sigma_1 sigma_2) = (sigma_2 / sigma_1 g_1 + g_2)^2 / (sigma_2 / sigma_1) =: (p g_1 + g_2)^2 / p$ is unbounded, we find the above result is not upperbounded by $norm(G_1)^2 + norm(G_2)^2$. The problem exactly arises from the application of $2 sigma_1 sigma_2 <= sigma_1^2 + sigma_2^2$ (note that in the $L_2$ attempt, this is not a problem because $g_1, g_2$ also depend on $sigma_1, sigma_2$ and help controls the RHS; However, here we are dealing with more general and fixed $g_1, g_2$). Therefore, we remove this step and try another approach:
+  $
+  
+    sum_(i, j) inner(v_(i, j), (colvectorize(G_1), vectorize(G_2)))^2
+    =& sum_(i, j)^(sigma_(1, j)^2 + sigma_(2, i)^2 > 0) 1/(sigma_(1, j)^2 + sigma_(2, i)^2) inner(Sigma_2 S G_1 + G_2 S Sigma_1, e_i e_j^top)^2\
+    =& sum_(i, j)^(sigma_(1, j)^2 + sigma_(2, i)^2 > 0) (sigma_(2, i) (S G_1)_(i, j) + sigma_(1, j) (G_2 S)_(i, j))^2/(sigma_(1, j)^2 + sigma_(2, i)^2)
+    = sum_(i, j)^(sigma_(1, j)^2 + sigma_(2, i)^2 > 0) (sigma_(2, i)/sigma_(1, j) (S G_1)_(i, j) +  (G_2 S)_(i, j))^2/((sigma_(2, i) / sigma_(1, j))^2 + 1) \
+  $
+  We then bound the terms one by one and independently. By computing derivatives and setting them to $0$, one can prove if $p >= 0$ then
+  $
+    (p a + b)^2/(p^2 + 1) 
+    <=& cases(
+      a^2 + b^2 "if" sign(a) = sign(b)\; #text[equality iff $p = a/b$],
+      a^2 "if" sign(a) != sign(b) and |a| > |b|\; #text[equality iff $p = infinity$],
+      b^2 "if" sign(a) != sign(b) and |a| <= |b|\; #text[equality iff $p = 0$]
+    ) \
+    <=& a^2 + b^2
+  $
+  Equality holds iff $p = a/b$.
+  Corresponding $sigma_(2, i) / sigma_(1, j) >= 0$ to $p$, we have
+  $
+    sum_(i, j)^(sigma_(1, j)^2 + sigma_(i, j)^2 > 0) inner(v_(i, j), (colvectorize(G_1), vectorize(G_2)))^2
+    <=& sum_(i, j)^(sigma_(1, j)^2 + sigma_(2, i)^2 > 0) ((S G_1)_(i, j)^2 + (G_2 S)_(i, j)^2)
+    <=& norm(S G_1)^2 + norm(G_2 S)^2 = norm(G_1)^2 + norm(G_2)^2.
+  $
+  Now we derive the condition for the equality.
+  The last inequality requires the submatrices of $S G_1$ and $G_2 S$ selected by zero diagonals of $Sigma_1, Sigma_2$ are also zero.
+  Now we turn to indices $(i, j)$ such that at least one of $sigma_(1, j)$ and $sigma_(2, i)$ is non-zero. If one of them is zero, then $(sigma_(2, i) (S G_1)_(i, j) + sigma_(1, j) (G_2 S)_(i, j))^2/(sigma_(1, j)^2 + sigma_(2, i)^2) = II[sigma_(2, i) != 0] dot (S G_1)_(i, j)^2 + II[sigma_(1, j) != 0] (G_2 S)_(i, j)^2$ and it equals $(S G_1)_(i, j)^2 + (G_2 S)_(i, j)^2$ iff the zero-coefficient term is also zero. Therefore, equality also implies that the rows of $S G_1$ corresponding to zero diagonals of $Sigma_2$ must be zero and the $Sigma_1$-zero columns of $G_2 S$ must be zero. Note that this property implies the former zero-submatrix property and we only need to memorize the latter.
+  For the rest of the indices (${i: sigma_(2, i) != 0} times {j: sigma_(1, j) != 0}$), equality implies
+  $
+    sigma_(2, i) / sigma_(1, j) = (S G_1)_(i, j) / (G_2 S)_(i, j)\
+    sigma_(2, i) dot (G_2 S)_(i, j) = sigma_(1, j) dot (S G_1)_(i, j)\
+  $  
+  Combining the property under equality that $sigma_(2, i) = 0 => (S G_1)_(i, j) = 0$ and $sigma_(1, j) = 0 => (G_2 S)_(i, j) = 0$, the above equation can be extended to all indices $(i, j)$ and we  have the following property under equality:
+  $
+    Sigma_2 G_2 S = S G_1 Sigma_1.
+  $
+]<attempt:abstract>
+#set page(height: auto)
+
+#attempt[
+  Assume that $X X^top  = I$ and the DLN is square but with more layers.
+
+  We seek whether we can find a flatter solution around a inter-layer misaligned minima.
+  The Hessian trace is 
+  $
+    trace(H) = sum_i norm(W_(L:i+1))^2 dot norm(W_(i-1:1))^2 
+  $
+  Consider the consecutive $l$ and $l+1$ layers ($l in [1, L-1]$). Compute the gradients of the Hessian #wrt $Sigma_l$:
+  $
+    dd trace(H)
+    =&  
+          sum_(i < l) dd norm(W_(L:i+1))^2 dot norm(W_(i-1:1))^2
+        + sum_(i > l) norm(W_(L:i+1))^2 dot dd norm(W_(i-1:1))^2 \
+    =&  
+          2 sum_(i < l) dd trace(W_(L:i+1)^top dd W_(L:i+1)) dot norm(W_(i-1:1))^2
+        + 2 sum_(i > l) norm(W_(L:i+1))^2 dot trace(W_(i-1:1)^top dd W_(i-1:1)) \
+    =&  
+          2 sum_(i < l) dd trace(W_(L:i+1)^top W_(L:l+1) U_l dd Sigma_l V_l^top W_(l-1:i+1)) dot norm(W_(i-1:1))^2
+        + 2 sum_(i > l) norm(W_(L:i+1))^2 dot trace(W_(i-1:1)^top W_(i-1:l+1) U_l dd Sigma_l V_l^top W_(l-1:1)) \
+    =&  
+          2 sum_(i < l) dd trace(V_l^top W_(l-1:i+1) W_(L:i+1)^top W_(L:l+1) U_l dd Sigma_l) dot norm(W_(i-1:1))^2
+        + 2 sum_(i > l) norm(W_(L:i+1))^2 dot trace(V_l^top W_(l-1:1) W_(i-1:1)^top W_(i-1:l+1) U_l dd Sigma_l) \
+  $
+  As a result, we have
+  $
+    (partial trace(H)) / (partial Sigma_l)
+    =&
+          2 sum_(i < l) (V_l^top W_(l-1:i+1) W_(L:i+1)^top W_(L:l+1) U_l)^top dot norm(W_(i-1:1))^2
+        + 2 sum_(i > l) norm(W_(L:i+1))^2 dot (V_l^top W_(l-1:1) W_(i-1:1)^top W_(i-1:l+1) U_l)^top \ 
+    =&
+          2 sum_(i < l) (V_l^top W_(l-1:i+1) W_(l-1:i+1)^top W_(l)^top W_(L:l+1)^top W_(L:l+1) U_l)^top dot norm(W_(i-1:1))^2
+        + 2 sum_(i > l) norm(W_(L:i+1))^2 dot (V_l^top W_(l-1:1) W_(l-1:1)^top W_l^top W_(i-1:l+1)^top W_(i-1:l+1) U_l)^top \ 
+    =&
+          2 sum_(i < l) U_l^top  W_(L:l+1)^top W_(L:l+1) W_(l) W_(l-1:i+1) W_(l-1:i+1)^top V_l dot norm(W_(i-1:1))^2
+        + 2 sum_(i > l) norm(W_(L:i+1))^2 dot U_l^top W_(i-1:l+1)^top W_(i-1:l+1)  W_l W_(l-1:1) W_(l-1:1)^top V_l \ 
+  $
+
+  The gradient seems too complicated to proceed.
+]<attempt:hessian_implies_inter-layer_alignment:the_whole_trace>
+
+#attempt[
+  In the last @attempt:hessian_implies_inter-layer_alignment:the_whole_trace, the gradient of $trace(H)$ #wrt the two adjacent layers are too complicated. 
+  This may be because we are trying to reduce the Hessian trace including all layers. In contrast, we focus only on the 2 adjacent layers. We wonder whether we can only taking gradients on the restricted Hessian trace that only includes the 2 adjacent layers. It seems possible because we constraint the two-layer product $W_(l+1:l)$ to be unchanged so that they will not affect other layers.  
+
+  Indeed, for other terms in the Hessian trace $sum_(i in.not {l, l + 1}) norm(W_(L:i+1))^2 dot norm(W_(i-1:1))^2$ all takes $W_(l+1:l)$ together. Therefore, we only need to optimize $F = trace_(l, l+1)(H) := norm(W_(L:l+1))^2 dot norm(W_(l-1:1))^2 + norm(W_(L:l+2))^2 dot norm(W_(l:1))^2$.
+
+  The gradient of $F$ can be computed through
+  $
+    dd F = dd trace_(l, l+1)(H)
+    =&  (dd norm(W_(L:l+1))^2) dot norm(W_(l-1:1))^2 + norm(W_(L:l+2))^2 dot (dd norm(W_(l:1))^2) \
+    =&  2 trace(W_(L:l+1)^top dd W_(L:l+1)) dot norm(W_(l-1:1))^2 + 2 norm(W_(L:l+2))^2 dot trace(W_(l:1)^top dd W_(l:1)) \
+    =&  2 trace(W_(L:l+1)^top W_(L:l+2) dd W_(l+1)) dot norm(W_(l-1:1))^2 + 2 norm(W_(L:l+2))^2 dot trace(W_(l:1)^top dd W_l W_(l-1:1)) \
+    =&  2 trace(V_(l+1)^top W_(L:l+1)^top W_(L:l+2) U_(l+1) dd Sigma_(l+1)) dot norm(W_(l-1:1))^2 + 2 norm(W_(L:l+2))^2 dot trace(V_(l)^top W_(l-1:1) W_(l:1)^top U_l dd W_l ) \
+    =&  2 trace(Sigma_(l+1) U_(l+1)^top W_(L:l+2)^top W_(L:l+2) U_(l+1) dd Sigma_(l+1)) dot norm(W_(l-1:1))^2 + 2 norm( W_(L:l+2))^2 dot trace(V_(l)^top W_(l-1:1) W_(l-1:1)^top V_l Sigma_l dd W_l ).
+  $
+  As a result, we have
+  $
+    G_1 = (partial F) / (partial Sigma_(l))
+    =&  2 norm( W_(L:l+2))^2 dot Sigma_l V_(l)^top W_(l-1:1) W_(l-1:1)^top V_l \
+    G_2 = (partial F) / (partial Sigma_(l+1))
+    =&  2 norm(W_(l-1:1))^2 dot U_(l+1)^top W_(L:l+2)^top W_(L:l+2) U_(l+1) Sigma_(l+1).
+  $
+
+  Combining the result from @attempt:abstract, we have the following balancedness condition for the minima to be locally flattest:
+  $
+   norm(W_(L:l+2))^2 dot W_(l:1) W_(l:1)^top = norm(W_(l-1:1))^2 dot W_(L:l+1)^top W_(L:l+1), l <= L - 1 
+  $
+
+  Beautiful.
+]
+
+An immediate implication is $norm(W_(L:i+1))^2 + norm(W_(i-1:1))^2$ remains unchanged across all layers $i$.
+This allows us to merge the two summations in the dominator of $agnosticPart$.
 
 
 
