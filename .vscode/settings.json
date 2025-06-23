@@ -5,12 +5,20 @@
         "**/log/**": true,
         "**/reproduce/**": true,
         "**/resources/**": true,
+        "**/saves/**": true,
     },
     "cSpell.words": [
+        "batchnorms",
+        "bnlr",
         "datalist",
+        "droprate",
         "erank",
         "gradc",
         "gradz",
+        "headlr",
+        "inds",
+        "Lfix",
+        "maxk",
         "newloss",
         "newparam",
         "newtask",
@@ -18,6 +26,13 @@
         "oldparam",
         "oldtask",
         "othogonal",
-        "taskwise"
+        "regcoef",
+        "Rfix",
+        "STRINGFIED",
+        "stringfy",
+        "svdlr",
+        "taskwise",
+        "thres",
+        "wdecay"
     ]
 }
