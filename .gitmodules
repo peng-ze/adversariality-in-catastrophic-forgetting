@@ -1,3 +1,6 @@
 [submodule "libcontinual"]
 	path = libcontinual
 	url = git@git.nju.edu.cn:pengze/my-lib-continual.git
+[submodule "nscl"]
+	path = nscl
+	url = git@git.nju.edu.cn:pengze/Adam-NSCL.git

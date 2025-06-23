@@ -16,3 +16,4 @@ log
 *.out
 *.log
 jobs
+*.pth
