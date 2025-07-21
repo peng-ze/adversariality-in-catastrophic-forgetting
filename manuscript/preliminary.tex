@@ -1,0 +1,18 @@
+\section{Preliminary}
+
+\begin{definition}[Effective Rank]\label{def:effective_rank}
+    Given a real matrix $\mat{A}$, we define 
+    \begin{align}
+        \erank{\mat{A}} \defeq \frac{\nuclearnorm{\mat{A}}^2}{\trace{\mat{A}^\top \mat{A}}},
+    \end{align}
+\end{definition}
+It has the property that if $\mat{A}$ is of rank $r$ and all the non-zero singular values are equal, then $\erank{\mat{A}} = r$.
+
+\begin{definition}[Alignment]\label{def:alignment}
+    Given a real symmetric matrix $\mat{A} \in \reals^{d \times d}$ and a random vector $\vec{x} \in \reals^d$, the alignment between $\vec{x}$ \wrt $\mat{A}$ is defined as
+    \begin{align}
+        \alignment(\mat{A}, \distribution_{\vec{x}}) \defeq d \cdot \frac{\ex{\vec{x}^\top \mat{A} \vec{x}}}{\trace{\mat{A}} \cdot \ex{\norm{\vec{x}}^2}} 
+    \end{align}
+    We may drop the dependence of $\alignment$ on $\distribution_{\vec{x}}$ if it is clear from the context.
+\end{definition}
+

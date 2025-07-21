@@ -7,16 +7,25 @@
         "**/resources/**": true,
     },
     "cSpell.words": [
+        "allweights",
         "erank",
+        "expt",
         "gradc",
         "gradz",
+        "invtop",
+        "lcccccc",
+        "Namedate",
         "newloss",
         "newparam",
         "newtask",
+        "nuclearnorm",
+        "oldhessian",
         "oldloss",
         "oldparam",
         "oldtask",
         "othogonal",
-        "taskwise"
+        "taskwise",
+        "texcl",
+        "thmstyleone"
     ]
 }

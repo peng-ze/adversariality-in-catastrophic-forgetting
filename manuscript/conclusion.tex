@@ -1,0 +1,14 @@
+\section{Discussion}
+
+We confirm the adversarial \AlignmentPhenomenon{} in deep continual learning, \ie{} the new task update is biased to have considerable projections onto the \LargeCurvature{} directions of the old task, even if the tasks are highly different and the \LargeCurvature{} directions are sparse.
+The adversarial \AlignmentPhenomenon{} amplifies the forgetting by accurately perturbing the most sensitive part of the model's parametric memory on the old task, making the forgetting in continual learning catastrophic.
+From a inductive bias perspective, the phenomenon arises from the low-rankness in the weights of the old task training which encodes the information on the old \LargeCurvature{} and passes it to the new task. By being multiplied in the forward and backward propagation, the low-rank projections confine the new task gradient and the old \LargeCurvature{} directions to the same subspace, leading to the adversarial \AlignmentPhenomenon{}.
+Depth also intensifies they low-rankness in the projections and contribute to the phenomenon. Increasing from depth 1 to 2 leads to drastic increase in alignment, demonstrating depth is a crucial factor in adversarial \AlignmentPhenomenon{} and catastrophic forgetting mechanism, which is not covered by previous studies on shallow networks.
+
+
+
+We list some limitations of our work: 
+(1) We rely on assumptions that the new task data is randomly generated from the old task.  
+(2) We only study deep linear networks for technical feasibility. How adversarial \AlignmentPhenomenon{} arise in non-linear networks remains an open question.
+% Non-linearities may lead to extrapolative changes in the inductive bias on the old task. For example, activation sparsity exists in hidden neurons, \ie{}, most neurons are activated by only a few of training data. Such sparsity may also leads to old-task-correlated low-rank projections in the forward and backward propagation of new task training.
+% They may also leads to more complexities that are not captured by the linear cases.
