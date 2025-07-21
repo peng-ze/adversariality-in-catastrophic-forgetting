@@ -5,9 +5,14 @@
         "**/log/**": true,
         "**/reproduce/**": true,
         "**/resources/**": true,
+        "**/saves/**": true,
     },
     "cSpell.words": [
         "allweights",
+        "batchnorms",
+        "bnlr",
+        "datalist",
+        "droprate",
         "erank",
         "expt",
         "gradc",
@@ -15,6 +20,10 @@
         "invtop",
         "lcccccc",
         "Namedate",
+        "headlr",
+        "inds",
+        "Lfix",
+        "maxk",
         "newloss",
         "newparam",
         "newtask",
@@ -26,6 +35,14 @@
         "othogonal",
         "taskwise",
         "texcl",
-        "thmstyleone"
+        "thmstyleone",
+        "regcoef",
+        "Rfix",
+        "STRINGFIED",
+        "stringfy",
+        "svdlr",
+        "taskwise",
+        "thres",
+        "wdecay"
     ]
 }
