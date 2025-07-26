@@ -74,3 +74,52 @@
         \ex[\RandRot]{\RandRot \mB \RandRot} = \frac{\mB^\top}{d}.
     \end{align}
 \end{proof}
+
+\begin{lemma}\label{lemma:partitioned_norm}
+    Assume $\CommonSV$ is a non-zero diagonal matrix with non-negative entries. Let $A \le B$ be a positive integer and let $f(x) \defeq \Fnorm{\CommonSV^{B-x}}^2 \cdot \Fnorm{\CommonSV^{x-A}}^2$ for $x \in [A, B]$. Then $f$ is symmetric about $x_0 = \frac{A+B}{2}$ and convex.
+    As a result, $f$ takes minimum at $x_0$ and maximum at $x = A$ or $x = B$, and $f$ is monotonic in $[A, x_0]$ and $[x_0, B]$.
+\end{lemma}
+\begin{proof}
+    The symmetry is straightforward from the definition of $f$.
+
+    Now we prove the convexity of $f$.
+    First assume all entries in $\CommonSV$ are non-zero.
+    Let $\sigma_i$ be the $i$-th diagonal entry of $\CommonSV$.
+    By definition of $f$, we have
+    \begin{align}
+        f(x) 
+        =& \sum_{i} \sigma_i^{2(B-x)} \sum_j \sigma_j^{2(x-A)}\\
+        =& \sum_{i} \sigma_i^{2(A-B)} + 2 \sum_{i < j} \left(\frac{\sigma_i^{2 B}}{\sigma_j^{2 A}} \cdot \left(\frac{\sigma_j}{\sigma_i}\right)^{2 x} + \frac{\sigma_j^{2 B}}{\sigma_i^{2 A}} \cdot \left(\frac{\sigma_i}{\sigma_j}\right)^{2 x}\right).
+    \end{align}
+    Since $\left(\frac{\sigma_j}{\sigma_i}\right)^{2 x}$ and $\left(\frac{\sigma_i}{\sigma_j}\right)^{2 x}$ are both convex functions of $x$, and all other coefficients or constants are non-negative, we have $f(x)$ is convex.
+    The rest of claims follows from the symmetry and convexity of $f$.
+
+    If some entries in $\CommonSV$ are zero,
+    TODO
+\end{proof}
+
+\begin{lemma}\label{lemma:imbalance_fraction_to_erank}
+    Let $\CommonSV$ be a non-zero diagonal matrix with non-negative entries. Let $A, B \ge 0$. Then we have
+    \begin{align}
+        \erank{\CommonSV^{2 \max(A, B)}} \le \frac{\Fnorm{\CommonSV^{A}}^2 \cdot \Fnorm{\CommonSV^{B}}^2}{\Fnorm{\CommonSV^{A + B}}^2} \le \erank{\CommonSV^{2 \min(A, B)}}.
+    \end{align}
+\end{lemma}
+\begin{proof}
+    To prove the first inequality, it is equivalent to show
+    \begin{align}
+        \erank{\CommonSV^{2 \max(A, B)}} 
+        \defeq& \frac{\trace{\CommonSV^{2\max(A, B)}}^2}{\trace{\left(\CommonSV^{2\max(A, B)}\right)^2}}
+        = \frac{\Fnorm{\CommonSV^{\max(A, B)}}^2 \cdot \Fnorm{\CommonSV^{\max(A, B)}}^2}{\Fnorm{\CommonSV^{2\max(A, B)}}^2}\\
+        \le& \frac{\Fnorm{\CommonSV^{\min(A, B)}}^2 \cdot \Fnorm{\CommonSV^{\max(A, B)}}^2}{\Fnorm{\CommonSV^{\min(A, B) + \max(A, B)}}^2}.
+    \end{align}
+    Then it is equivalent to show
+    \begin{align}
+        \Fnorm{\CommonSV^{\max(A, B)}}^2 \cdot \Fnorm{\CommonSV^{\min(A, B) + \max(A, B)}}^2
+        \le& \Fnorm{\CommonSV^{\min(A, B)}}^2 \cdot \Fnorm{\CommonSV^{2\max(A, B)}}^2
+    \end{align}
+    Note that the exponents satisfy $\max(A, B) + (\min(A, B) + \max(A, B)) = \min(A, B) + 2\max(A, B)$.
+    Recall the function $f$ in \cref{lemma:partitioned_norm}. Then the both sides correspond to different values of $f$ with lower-bound $9$ and upper-bound $\min(A, B) + 2\max(A, B)$. According to $\cref{lemma:partitioned_norm}$, the one closer to the middle $\frac{\min(A, B) + 2\max(A, B)}{2} = \max(A, B) + \frac{\min(A, B)}{2}$ is smaller.
+    The left-hand side's distance to the middle is $\frac{\min(A, B)}{2}$ while the right-hand side's is $\max(A, B) - \frac{\min(A, B)}{2}$. Since $\frac{\min(A, B)}{2} \le \max(A, B) - \frac{\min(A, B)}{2}$ by definitions of $\min$ and $\max$, the left-hand side is smaller than the right-hand side, which proves the first inequality.
+
+    The proof to the second inequality is similar and is omitted.
+\end{proof}

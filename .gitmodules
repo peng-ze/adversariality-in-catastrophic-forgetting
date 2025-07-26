@@ -4,3 +4,6 @@
 [submodule "nscl"]
 	path = nscl
 	url = git@git.nju.edu.cn:pengze/Adam-NSCL.git
+[submodule "nmi"]
+	path = nmi
+	url = https://git@git.tex.nju.edu.cn/f69cb394-6be4-44ee-a86a-92694bda6f5d.git

@@ -50,19 +50,24 @@ To see this, assume for contradiction that the DLN weight does not locally minim
 \begin{lemma}[Implication of auto-alignment.]\label{lemma:auto_alignment_implication_singular_values}
     Assume a DLN with weights $(\weight_i)_{i=1}^{L}$ satisfies the auto-alignment property: \AutoAlignmentProperty.
 
-    Then the singular values of every weight matrix are the same: Denoting $\SingularMatrix{\weight_i}$ as the diagonal matrix of singular values of $\weight_i$ in decreasing order, we have $\SingularMatrix{\weight_i} = \SingularMatrix{\weight_j}$ for every $i, j \in [L]$.
+    Then the singular values of every weight matrix are the same: Denoting $\SingularMatrix{\weight_i}$ as the diagonal matrix whose diagonal entries are singular values of $\weight_i$ in decreasing order, we have $\SingularMatrix{\weight_i} = \SingularMatrix{\weight_j}$ for every $i, j \in [L]$.
 
     Moreover, there exists a series of orthogonal matrices $((\mU_i, \mV_i))_{i=1}^L$ as the singular vector matrices of weights (\ie $\weight_i = \mU_i \SingularMatrix{\weight_i} \mV_i^\top$) such that the adjacent weights share the same "adjacent-side" singular vectors, \ie $\mV_{i+1} = \mU_i$.
 \end{lemma}
 \begin{proof}
-    Since $\weight_{i+1}^\top  \weight_{i+1} = \weight_i^\top \weight_i$ and by the uniqueness of singular value decomposition, we have $\SingularMatrix{\weight_{i+1}} = \SingularMatrix{\weight_i}$. 
+    Since by the uniqueness of singular values, we have $\SingularMatrix{\weight_{i+1}^\top \weight_{i+1}} = \SingularMatrix{\weight_i \weight_i^\top}$. Since $\SingularMatrix{\weight_{i+1}^\top \weight_{i+1}} = \SingularMatrix{\weight_{i+1}}^\top \SingularMatrix{\weight_{i+1}}$ and $\SingularMatrix{\weight_i \weight_i^\top} = \SingularMatrix{\weight_i} \SingularMatrix{\weight_i}^\top$, we have $\SingularMatrix{\weight_{i+1}} = \SingularMatrix{\weight_i}$.
 
     Now we construct the singular vectors by induction. 
-    Assume inductively that $\mU_{i+1}$ is already specified and there exists a (potentially unspecified) $\mV_{i+1}$ such that $\weight_{i+1} = \mU_{i+1} \SingularMatrix{\weight_{i+1}} \mV_{i+1}^\top$.
+    The inductive hypothesis at step $i$ is that for $j \ge i$, the decomposition of $\weight_j$ and they satisfy $\mV_{j+1} = \mU{j}$ for $j \in [i, L-1]$.
     \begin{itemize}
         \item Base: When $i=L$, pick any left singular vector matrix $\mU_L$ such that there exists a right singular vector matrix $\mV_L$ such that $\weight_L = \mU_L \SingularMatrix{\weight_L} \mV_L^\top$.
-        \item Induction: Assume the inductive hypothesis holds for $i+1$. Let $(\mU'_i, \mV'_i)$ be any singular vector matrices such that $\weight_i = \mU'_i \SingularMatrix{\weight_i} \left(\mV'_i\right)^\top$. Then construct 
-
+        \item Induction: When $i < L$, assume the inductive hypothesis holds for $i+1$. Let $(\mU'_i, \mV'_i)$ be any singular vector matrices such that $\weight_i = \mU'_i \SingularMatrix{\weight_i} \left(\mV'_i\right)^\top$. Since $\weight_{i+1}^\top \weight_{i+1} = \weight_i \weight_i^\top$, we have
+        \begin{align}
+            \mV_{i+1} \Sigma_{\weight_{i+1}}^\top \Sigma_{\weight_{i+1}} \mV_{i+1}^\top = \mU'_i \Sigma_{\weight_i} \Sigma_{\weight_i}^\top \left(\mU'_i\right)^\top.
+        \end{align}
+        By the uniqueness of singular value decomposition, when singular values are distinct, we have $\mV_{i+1} = \mU'_i$; when singular values are repeated, we $\mV_{i+1}$ and $\mU'_i$ are unique up to orthogonal transforms within the subspaces spanned by each group of repeated singular values. That is, there exists an orthogonal matrix $\mat{O}$, which is block-diagonal and the diagonal blocks are orthogonal matrices whose sizes are the same as the number of repeated singular values, such that $\mV_{i+1} = \mU'_i \mat{O}$.
+        By its block-diagonal structure, $\mat{O}$ is commutative with $\SingularMatrix{\weight_i} \SingularMatrix{\weight_i}^\top$ and $\Sigma_{\weight_i}$. As a result, we have $\weight_i = \mU'_i \mat{O} \mat{O}^\top \SingularMatrix{\weight_i} \left(\mV'_i\right)^\top = \mV_{i+1} \SingularMatrix{\weight_i} \mat{O}^\top \left(\mV'_{i}\right)^\top$.
+        Setting $\mU_{i} = \mV_{i+1}$ and $\mV_{i} = \mV'_{i} \mat{O}$ finishes this inductive step.
     \end{itemize}
 
 \end{proof}

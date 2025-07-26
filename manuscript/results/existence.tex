@@ -1,11 +1,10 @@
 \subsection{Existence of \CapAdversarialAlignment}\label{sec:existence}
 
 
-To verify the existence of \AlignmentPhenomenon{}, we conduct \CL{} experiments over a variety of tasks and architectures and test whether the new task update indeed has a large projection onto the \LargeCurvature{} directions of the old task. 
-
-Specifically, we compute the Hessian eigenvalues and eigenvectors $(\HessianEigVal_i, \HessianEigVec_i)$ of the old task right after its training. Then we compute the portion/distribution $p_i \defeq \frac{\inner{\HessianEigVec_i}{\vec{g}}^2}{\norm{\vec{g}}^2}$ of the new update $\vec{g}$ projected onto each eigenvectors. If this distribution has a considerable mass around the \LargeCurvature{} directions, we say the \AlignmentPhenomenon{} exists. If such concentration is unproportionally to the number of these directions, we say the \AlignmentPhenomenon{} is adversarial. 
-Random perturbations from isotropic Gaussians are used as a baseline for comparison, where an uniform (expected) distribution emerges and concentration does not exists.
-Approximated numerical methods are used to alleviate the computational burden of Hessian eigenvalue decomposition, as detailed in \cref{sec:verification}.
+To verify the existence of \AlignmentPhenomenon{}, we conduct \CL{} experiments over a variety of tasks and network architectures. Our goal is to test whether the new task update indeed has a large projection onto the \LargeCurvature{} directions of the old task. 
+Specifically, right after training on the old task, we compute the eigenvalues and eigenvectors $(\HessianEigVal_i, \HessianEigVec_i)$ of its loss Hessian. Then we compute the portion/distribution $p_i \defeq \frac{\inner{\HessianEigVec_i}{\vec{g}}^2}{\norm{\vec{g}}^2}$ of the new update $\vec{g}$ projected onto each eigenvector. If this distribution has a considerable mass around the \LargeCurvature{} directions, we interpret it as evidence of \AlignmentPhenomenon{}. If such concentration is disproportionately high compared to the number of \LargeCurvature{} directions, we characterize the \AlignmentPhenomenon{} as adversarial. 
+Random perturbations from isotropic Gaussians are used as a baseline for comparison, where an uniform (expected) distribution emerges and concentration does not exist.
+To alleviate Hessian-related computation burden, we employ efficient numerical approximations, as detailed in \cref{sec:verification}.
 
 \begin{figure}
     \centering
@@ -52,9 +51,9 @@ Approximated numerical methods are used to alleviate the computational burden of
     }\label{figure:existence}
 \end{figure}
 
-\cref{figure:existence} shows the empirical results.
-In all \CL{} tasks and architectures in the experiment, the projection distribution of the \newUpdate{} has a unignorable mass $\sim 10\%$ around the \LargeCurvature{} directions with $\HessianEigVal \sim \pm 10^{0}$. 
-In contrast, the random perturbation baseline has a flat CDF, \ie{} negligible distribution, in these regions.
+\cref{figure:existence} presents the empirical results.
+Across all \CL{} experiments and network architectures tested, the projection distribution of the \newUpdate{} has an non-negligible mass $\sim 10\%$ around the \LargeCurvature{} directions with $\HessianEigVal \sim \pm 10^{0}$. 
+In contrast, the random perturbation baseline yields a flat CDF, \ie{} negligible distribution, in these regions.
 TODO: Quantitatively, the top $0.000x\%$ eigenvectors contribute $10\%$ projections. 
 This shows that the \newUpdate{} indeed has an exceptionally large projection onto the \LargeCurvature{} directions of the old task, verifying the existence of \AlignmentPhenomenon{} as well as its adversarial nature.
 The experiments have been repeated, whose results are similar and can be found in \cref{appendix:verification} in the \supplementary{}.
@@ -107,22 +106,23 @@ The experiments have been repeated, whose results are similar and can be found i
         \cref{figure:forgetting_vs_alignment} demonstrates the positive correlation between the forgetting (the $y$ axis) and the \AdversarialAlignment{} (the $x$ axis). 
         The experiments are conducted on the synthetic randomly rotated mnist tasks. Depth, learning rate, weight decay and random seed are varied to create different alignment. The size of the dots represents the depth of the model.
         \cref{figure:alignment_vs_depth} shows the positive correlation between the \AdversarialAlignment{} (the $y$ axis) and the model depth (the $x$ axis).
-        Figures \ref{figure:all_forgettings_cifar100}-\ref{figure:all_forgettings_randrot_mnist} show the forgetting induced by the \newUpdate{} (the green line), the second-orderly approximated forgetting (the green line) induced by the \newUpdate{} (the blue line) as well as the second-orderly approximated forgetting induced by the random perturbation (the yellow line) on different tasks and architectures. The random perturbation is sampled from an isotropic Gaussian with the same expected squared norm as the \newUpdate{}.
+        Figures \ref{figure:all_forgettings_cifar100}-\ref{figure:all_forgettings_randrot_mnist} show the forgetting induced by the \newUpdate{} (green), the second-orderly approximated forgetting induced by the \newUpdate{} (blue) as well as the second-orderly approximated forgetting induced by the random perturbation (yellow) on different tasks and architectures. The random perturbation is sampled from an isotropic Gaussian with the same expected squared norm as the \newUpdate{}.
         Shadows indicate one standard deviation of variation, which are obtained by repeating each experiment at least 5 times.
     }
 \end{figure}
 
-To better understand the connection of \AdversarialAlignment{} with forgetting as well as factors underlying it, we quantify the \AlignmentPhenomenon{} between a PSD matrix $\mat{A}$ and a random vector $\vec{x}$ by the following metric:
+To better understand the connection of \AdversarialAlignment{} with forgetting and underlying factors, we quantify the \AlignmentPhenomenon{} (between a PSD matrix $\mat{A}$ and a random vector $\vec{r}$) by
 \begin{align}
-    \alignment(\mat{A}, \vec{x}) 
-    \defeq \dim \vec{x} \cdot \frac{\ex{\vec{x}^\top \mat{A} \vec{x}}}{\trace{\mat{A}} \cdot \mathbb{E} \norm{\vec{x}}_2^2}
+    \alignment(\mat{A}, \vec{r}) 
+    \defeq \dim \vec{r} \cdot \frac{\ex{\vec{r}^\top \mat{A} \vec{r}}}{\trace{\mat{A}} \cdot \mathbb{E} \norm{\vec{r}}_2^2}
 \end{align}
-See \cref{sec:verification} for its intuition and derivation.
-Under this metric, we find a direct connection between the \AdversarialAlignment{} and the forgetting: Let $\OldLoss(\cdot)$ be the empirical loss of the old task, $\OldParam, \NewParam$ be the weight of the model right after the old- and new-task training, and $\Delta \param \defeq \NewParam - \OldParam$ be the update. If $\OldParam$ is a local minima of the old task, then the forgetting can be decomposed into
+See \cref{sec:definition} for its intuition and derivation.
+Under this metric, we find a direct connection between the \AdversarialAlignment{} and the forgetting: If $\OldParam$ is a local minima of the old task, then the forgetting can be decomposed into
 \begin{align}
     \OldLoss(\NewParam) - \OldLoss(\OldParam)
-    \approx&  \frac{1}{2} \cdot \underbrace{\alignment(\hessian_{\OldLoss(\OldParam)}, \Delta \param)}_{\text{\AlignmentPhenomenon{}}} \cdot \underbrace{\norm{\Delta\param}_2^2}_{\text{update magnitude}} \cdot \underbrace{\ex[\norm{\vecperturbation}_2 = 1]{\vecperturbation^\top \hessian_{\OldLoss(\OldParam)} \vecperturbation}}_{\text{robustness to unit random perturbation}}.
+    \approx&  \frac{1}{2} \cdot \underbrace{\alignment(\oldhessian, \Delta \param)}_{\substack{\text{adversarial}\\\text{alignment}}} \cdot \underbrace{\norm{\Delta\param}_2^2}_{\substack{\text{update} \\ \text{magnitude}}} \cdot \underbrace{\ex[\vecperturbation \sim \mathcal{N}(\vec{0}, \vec{I} / \dim \oldhessian)]{\vecperturbation^\top \oldhessian \vecperturbation}}_{\substack{\text{robustness against} \\ \text{random perturbation}}},
 \end{align} 
+where $\Delta \param \defeq \NewParam - \OldParam$ is the update of the new task starting from the old parameter.
 See \cref{lemma:alignment_and_forgetting} in \supplementary{} for formal result and proof.
 This decomposition can be interpreted as that \AlignmentPhenomenon{} amplifies the forgetting induced by same-magnitude random perturbations. The amplification is done by accurately pointing to the most sensitive \LargeCurvature{} directions, \ie{} adversarially.
 \cref{figure:forgetting_vs_alignment} shows the positive correlation between the \AlignmentPhenomenon{} and the forgetting. 

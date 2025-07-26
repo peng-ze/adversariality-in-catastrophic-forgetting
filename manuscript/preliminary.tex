@@ -1,18 +1,5 @@
-\section{Preliminary}
-
-\begin{definition}[Effective Rank]\label{def:effective_rank}
-    Given a real matrix $\mat{A}$, we define 
-    \begin{align}
-        \erank{\mat{A}} \defeq \frac{\nuclearnorm{\mat{A}}^2}{\trace{\mat{A}^\top \mat{A}}},
-    \end{align}
-\end{definition}
-It has the property that if $\mat{A}$ is of rank $r$ and all the non-zero singular values are equal, then $\erank{\mat{A}} = r$.
-
-\begin{definition}[Alignment]\label{def:alignment}
-    Given a real symmetric matrix $\mat{A} \in \reals^{d \times d}$ and a random vector $\vec{x} \in \reals^d$, the alignment between $\vec{x}$ \wrt $\mat{A}$ is defined as
-    \begin{align}
-        \alignment(\mat{A}, \distribution_{\vec{x}}) \defeq d \cdot \frac{\ex{\vec{x}^\top \mat{A} \vec{x}}}{\trace{\mat{A}} \cdot \ex{\norm{\vec{x}}^2}} 
-    \end{align}
-    We may drop the dependence of $\alignment$ on $\distribution_{\vec{x}}$ if it is clear from the context.
-\end{definition}
-
+\textbf{Preliminary.} We consider a simplified \CL{} scenario where only two tasks are involved, the old and the new tasks, denoted by subscripts $(\cdot)_1$ and $(\cdot)_2$.
+For task $t \in \set{1, 2}$, samples are denoted by column vector label-input pairs $(\Input_{t}, \Label_{t}) \in \reals^{d_x} \times \reals^{d_y}$, or $(\EmpiricalInputs_t, \EmpiricalLabels_t) \in \reals^{d_x \times n_t} \times \reals^{d_y \times n_t}$ when stacked.
+We use $\param$ for flattened model parameter, and old/new parameter $\param_t$ for parameter after task $t$'s training.
+We focus on the forgetting in the \emph{empirical} loss because both forgetting and the \AlignmentPhenomenon{} are already evident in the empirical loss.
+Let $\emploss_t: \param \to \reals$ denote the empirical loss, and let $\oldhessian$ denote the Hessian of the empirical loss on the old task.

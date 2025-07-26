@@ -42,7 +42,7 @@ However, previous studies only assumed the existence of this \AlignmentPhenomeno
 On the other hand, we find the alignment must overcome a lot of hurdles to happen. From a non-\CL{} optimization perspective, after the training of the old task, most directions in the weight space have small curvatures while only a few directions have large curvatures.
 Due to curse of dimensionality, this sparsity of \LargeCurvature{} directions hurdles the \AlignmentPhenomenon{} to happen.
 Moreover, the training of the new task runs on a different loss landscape, which also perturbs the alignment.
-The mysterious alignment despite the two difficulties implies the new task update is an implicit \emph{adversarial} attacker, since it accurately attacks the few most fragile components part of the model's memory for the old task. 
+The alignment despite the two difficulties implies the new task update is an implicit \emph{adversarial} attacker, since it accurately attacks the few most fragile components part of the model's memory for the old task. 
 
 % On the other hand, from a non-\CL{} optimization perspective, this phenomenon seems not supposed or at least difficult to happen:
 % Both theoretical and empirical studies have shown stochastic gradient descent tends to find flat minima, where most Hessian eigenvalues (\ie{} curvatures) are small and only a few are large.
@@ -57,15 +57,17 @@ By answering the question, we can better explain the catastrophic forgetting by 
 Moreover, the implicitly adversarial new update contrasts wildly with random perturbations, which may translates into strong \CL{}-critical implicit bias.
 For example, adversarial attack requires precise information on the victim's vulnerabilities. The mechanism behind it may uncovers implicit transferring and decoding of the old task information.
 Such understanding on implicit bias may helps designing better \CL{} algorithms.
+% Lastly, by discovering the adversarial nature of catastrophic forgetting, one may connect the seemingly disjoint research of \CL{} and adversarial samples.
 
 Therefore, we systematically study the adversariality of catastrophic forgetting in deep networks.
-We first empirically confirms the existence of the \AlignmentPhenomenon{} in a wide range of architectures and tasks. 
+We first empirically examines the existence of the \AlignmentPhenomenon{} in a wide range of architectures and tasks. 
 To quantify the connection between adversariality and forgetting, we introduce an \AlignmentPhenomenon{} metric and show the adversarial \AlignmentPhenomenon{} is positively correlated to forgetting and amplifies it by several orders of magnitude. 
 
-We then analyze the underlying mechanism of the adversarial \AlignmentPhenomenon{}. 
-Lowerbounds on the \AlignmentPhenomenon{} metric are derived, showing the low-rank bias in the training of the old task and the depth of the network play crucial roles in the adversarial \AlignmentPhenomenon{}. 
-Specifically, training on the old task induces a low-rank bias on every weight matrix and these remained ranks encode the \sensitive{} directions of the old task. During the new task training as well as the computation of the old Hessian, the new update/gradient is computed by forward and backward propagations, where the low-rank weight matrices are multiplied and act as low-rank projections. These low-rank projections confine the new update and the old \LargeCurvature{} directions to a shared low-dimensional subspace. In the low-dimensional subspace, the \AlignmentPhenomenon{} happens more likely.
-Depth intensifies the low-rankness of the product of the low-rank projections. Particularly, when depth grows from $1$ to $2$, the alignment metric rises abruptly, indicating adversarial \AlignmentPhenomenon{} and catastrophic have different mechanisms for shallow and deep networks. 
+We then analyze the underlying mechanism of the adversarial \AlignmentPhenomenon{} and identify \emph{non-data} factor contributing to the \AdversarialAlignment{}. 
+Lowerbounds on the \AlignmentPhenomenon{} metric are derived, showing the low-rank bias in the old-task training and the depth of the network play crucial roles in the adversarial \AlignmentPhenomenon{}. 
+Specifically, training on the old task induces low-rank bias on every weight matrix and these remained ranks encode the \sensitive{} directions of the old task. During the new-task training as well as the computation of the old Hessian, the new update/gradient is computed by forward and backward propagations, where the low-rank weight matrices are multiplied and act as low-rank projections. These low-rank projections confine the new update and the old \LargeCurvature{} directions to a shared low-dimensional subspace and \AlignmentPhenomenon{} happens more likely.
+Depth intensifies the low-rankness of the product of the low-rank projections. Particularly, when depth grows from $1$ to $2$, the alignment metric rises abruptly, indicating catastrophic forgetting have different mechanisms for shallow and deep networks. 
+Our result can be connected to the existing shallow-layer theories, in the sense that low-rank layers implicitly increases the input data similarity in hidden layers.
 
 Our findings extend the existing shallow-layer theories to deep networks. They also offer a lens to examine the limitation of \CL{} algorithms that are derived for shallow networks but applied to deep networks, \eg{} Gradient Projection methods. 
 These methods identify and freeze important parameters using the hidden representations and gradients of old tasks. They are usually theoretically guarantees on minimal forgetting when applied to single-layered networks.
