@@ -24,6 +24,7 @@
 #let hint(x) = text(fill: gray)[$(#x) quad$]
 #let wrt = [w.r.t.]
 #let ie = [i.e., ]
+#let eg = [e.g., ]
 #let onehot = $vec(e)_(y_2)$
 #let unit = $vec(e)$
 #let one=$vec(1)$

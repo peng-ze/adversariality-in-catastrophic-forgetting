@@ -1,0 +1,5 @@
+\textbf{Preliminary.} We consider a simplified \CL{} scenario where only two tasks are involved, the old and the new tasks, denoted by subscripts $(\cdot)_1$ and $(\cdot)_2$.
+For task $t \in \set{1, 2}$, samples are denoted by column vector label-input pairs $(\Input_{t}, \Label_{t}) \in \reals^{d_x} \times \reals^{d_y}$, or $(\EmpiricalInputs_t, \EmpiricalLabels_t) \in \reals^{d_x \times n_t} \times \reals^{d_y \times n_t}$ when stacked.
+We use $\param$ for flattened model parameter, and old/new parameter $\param_t$ for parameter after task $t$'s training.
+We focus on the forgetting in the \emph{empirical} loss because both forgetting and the \AlignmentPhenomenon{} are already evident in the empirical loss.
+Let $\emploss_t: \param \to \reals$ denote the empirical loss, and let $\oldhessian$ denote the Hessian of the empirical loss on the old task.
