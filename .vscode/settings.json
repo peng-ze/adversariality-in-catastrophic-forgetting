@@ -44,5 +44,11 @@
         "taskwise",
         "thres",
         "wdecay"
-    ]
+    ],
+    "files.exclude": {
+        "**/manuscirpt": true
+    },
+    "search.exclude": {
+        "manuscript/**": true
+    }
 }
