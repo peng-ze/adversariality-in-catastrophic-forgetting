@@ -69,9 +69,12 @@ Specifically, training on the old task induces low-rank bias on every weight mat
 Depth intensifies the low-rankness of the product of the low-rank projections. Particularly, when depth grows from $1$ to $2$, the alignment metric rises abruptly, indicating catastrophic forgetting have different mechanisms for shallow and deep networks. 
 Our result can be connected to the existing shallow-layer theories, in the sense that low-rank layers implicitly increases the input data similarity in hidden layers.
 
-Our findings extend the existing shallow-layer theories to deep networks. They also offer a lens to examine the limitation of \CL{} algorithms that are derived for shallow networks but applied to deep networks, \eg{} Gradient Projection methods. 
+Our findings extend the existing shallow-layer theories to deep networks. They also offer a lens to the effectiveness and the limitation of \CL{} algorithms that are derived for shallow networks but applied to deep networks, \eg{} Gradient Projection methods. 
 These methods identify and freeze important parameters using the hidden representations and gradients of old tasks. They are usually theoretically guarantees on minimal forgetting when applied to single-layered networks.
-However, when they are applied to deep networks, we find that the low-rank projections leading to anisotropic feature or gradient vanishing, causing the methods to overlook some parameters in hidden layers, leading to more forgetting in deep networks.
-As a result, deep networks forget more in hidden layers than their shallow counterparts, showcasing the problem of direct extension of Gradient Projection methods in deep networks.
-The anisotropic vanishing is rooted in the inductive bias in the old task training. Therefore, we propose spectral regularizations to alter the inductive bias in old task training.
-Experiments show our method improves a wide range of Gradient Projection methods on alleviating forgetting.
+TODO: They have addressed the \AdversarialAlignment{} without awareness of it, by
+However, we find the mitigation is partial and there is residual adversariality due to backward low-rank projections.
+Therefore, we add additional gradient projection modules in the backward direction.
+% However, when they are applied to deep networks, we find that the low-rank projections leading to anisotropic feature or gradient vanishing, causing the methods to overlook some parameters in hidden layers, leading to more forgetting in deep networks.
+% As a result, deep networks forget more in hidden layers than their shallow counterparts, showcasing the problem of direct extension of Gradient Projection methods in deep networks.
+% The anisotropic vanishing is rooted in the inductive bias in the old task training. Therefore, we propose spectral regularizations to alter the inductive bias in old task training.
+Experiments show our simple modification improves a wide range of Gradient Projection methods on alleviating forgetting.

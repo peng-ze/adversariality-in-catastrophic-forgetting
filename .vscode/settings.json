@@ -63,10 +63,17 @@
         "thmstyleone",
         "thres",
         "TRGP",
+        "wdecay",
         "tstart",
         "wdecay",
         "xtest",
         "ytest"
     ],
-    "workbench.editorLargeFileConfirmation": 50
+    "workbench.editorLargeFileConfirmation": 50,
+    "files.exclude": {
+        "**/manuscirpt": true
+    },
+    "search.exclude": {
+        "manuscript/**": true
+    }
 }
