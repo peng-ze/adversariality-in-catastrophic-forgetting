@@ -1,0 +1,70 @@
+from alignment import plot_alignment, separate_legend
+
+def main():
+    label_size = 24
+    linewidth = 6
+
+    # separate_legend('outputs/main/cdf/legend.pdf')
+
+    # plot_alignment(
+        # data_root='/home/pz/hellway/libcontinual/output/cv/mixer/lr1e-2_PassClassifier_false_1',
+        # output_path='outputs/main/cdf/mixer.pdf',
+        # compared_points=[0.03, 0.10],
+        # has_x_label=False,
+        # has_y_label=False,
+        # label_size=label_size,
+        # linewidth=linewidth,
+        # x_limit_right=3,
+        # x_limit_left=-1.0
+    # )
+
+    # plot_alignment(
+        # data_root='/home/pz/hellway/libcontinual/output/cv/vit_small/lr1e-2_PassClassifier_false_1',
+        # output_path='outputs/main/cdf/vit_small.pdf',
+        # compared_points=[0.03, 0.10],
+        # has_x_label=True,
+        # has_y_label=False,
+        # label_size=label_size,
+        # linewidth=linewidth,
+        # x_limit_right=8.0,
+        # x_limit_left=-2
+    # )
+
+    plot_alignment(
+        data_root='/home/pz/hellway/libcontinual/output/cv/resnet18/lr1e-3_PassClassifier_false_1',
+        output_path='outputs/main/cdf/resnet18.pdf',
+        compared_points=[0.03, 0.10],
+        has_x_label=False,
+        has_y_label=True,
+        label_size=label_size,
+        linewidth=linewidth,
+        x_limit_right=3.0,
+        x_limit_left=-0.5
+    )
+
+    plot_alignment(
+        data_root='/home/pz/hellway/libcontinual/output/cvnlp/mixer/lr1e-3_PassClassifier_false_1',
+        output_path='outputs/main/cdf/cv_nlp_mixer.pdf',
+        compared_points=[0.015, 0.05],
+        has_x_label=False,
+        has_y_label=False,
+        label_size=label_size,
+        linewidth=linewidth,
+        x_limit_right=3,
+        x_limit_left=-0.5
+    )
+
+    plot_alignment(
+        data_root='/home/pz/hellway/libcontinual/output/cvnlp/vit/lr1e-3_PassClassifier_false_1',
+        output_path='outputs/main/cdf/cv_nlp_vit_small.pdf',
+        compared_points=[0.05, 0.10],
+        has_x_label=False,
+        has_y_label=False,
+        label_size=label_size,
+        linewidth=linewidth,
+        x_limit_right=8,
+        x_limit_left=-1.0
+    )
+
+if __name__ == '__main__':
+    main()
