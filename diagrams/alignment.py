@@ -26,7 +26,7 @@ def plot_alignment(
     tick_size = None,
     legend_size = None,
     element_fontsize = None,
-    alignment_value = 1000.0,
+    alignment_value = None,
     x_limit_right = None,
     x_limit_left = None,
 ):
@@ -69,6 +69,15 @@ def plot_alignment(
         data_root,
         f'HessianSpectrum_task0_{task0_step}_weights.pth'
     ), weights_only=False)
+    alignment_dict =  torch.load(path.join(
+        data_root,
+        'scalar_alignment.pth'
+    ))
+    if alignment_value is None:
+        alignment_steps: torch.Tensor = alignment_dict['steps']
+        alignment_values: torch.Tensor = alignment_dict['alignment']
+        assert alignment_steps[0] == alignment_steps.min()
+        alignment_value = alignment_values[0]
 
 
     alignment_cdf, alignment_x = cdf_generate(alignment_eigenvalues, alignment_weights, num_bins=5000)
@@ -83,11 +92,15 @@ def plot_alignment(
 
     plt.ylim(bottom=-0.1)
     if x_limit_right is not None:
+        x_limit_right = min(x_limit_right, max(spectrum_x.max(), alignment_x.max()))
         plt.xlim(right=x_limit_right)
     if x_limit_left is None:
         plt.xlim(left=min(spectrum_x.min(), alignment_x.min()) * 1.2)
     else:
+        x_limit_left = max(x_limit_left, min(spectrum_x.min(), alignment_x.min()))
         plt.xlim(left=x_limit_left)
+
+    x_limit_right = plt.xlim()[1]
 
     def mark_comparison(ratio: float, height: float, spectrum_mark_pos: str=None):
         # 找到 alignment_cdf 中最后一处大于等于 ratio 的 x
@@ -95,8 +108,11 @@ def plot_alignment(
         if len(idx) > 0:
             last_idx = idx[-1]
             x_value = alignment_x[last_idx]
+            if x_value > x_limit_right:
+                return
             # plt.text(x_value, ratio, f'{x_value:.2f}', color='r', va='bottom', ha='right')
             alignment_val = alignment_cdf[last_idx]
+            height = max(height, alignment_val + 0.1)
             # 在 spectrum_x 中找到最接近 x_value 的索引
             spectrum_idx = (np.abs(spectrum_x - x_value)).argmin()
             spectrum_val = spectrum_cdf[spectrum_idx]

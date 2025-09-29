@@ -24,6 +24,7 @@ red =  '#ae3134'
 orange = '#e38545'
 blue = '#3171ab'
 green = '#4ba055'
+brown = '#84584d'
 
 import matplotlib.pyplot as plt
 
@@ -70,3 +71,10 @@ def pt_to_ylength(ax, pt):
     height_inch = bbox.height
     height_pt = height_inch * 72
     return pt / height_pt * (y1 - y0)
+
+def block_depth_to_layer_depth(depth: int):
+    if depth == -1:
+        return 1
+    if depth < 0:
+        raise NotImplementedError(depth)
+    return depth * 2 + 2

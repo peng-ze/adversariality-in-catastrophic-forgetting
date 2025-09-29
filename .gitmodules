@@ -5,7 +5,7 @@
 	path = nscl
 	url = git@git.nju.edu.cn:pengze/Adam-NSCL.git
 [submodule "GPCNS"]
-	path = GPCNS
+	path = GPMs
 	url = git@git.nju.edu.cn:pengze/GPCNS.git
 [submodule "nmi"]
 	path = nmi

@@ -27,6 +27,8 @@ def plot_approximated_forgettings(
     y_scale=None,
     y_limit=None,
     y_limit_bottom=None,
+    query=None,
+    allow_inconsistent_steps=False
 ):
 
     if tick_size is None:
@@ -50,17 +52,19 @@ def plot_approximated_forgettings(
 
     from comet_ml.query import Metric, Parameter
 
+    if query is None:
+        backbone_query = Parameter('backbone|name')
+        pass_classifier_query = Parameter('classifier|kwargs|pass_classifier')
+        lr_query = Parameter('optimizer|kwargs|lr')
 
-    backbone_query = Parameter('backbone|name')
-    pass_classifier_query = Parameter('classifier|kwargs|pass_classifier')
-    lr_query = Parameter('optimizer|kwargs|lr')
+        query = (
+                (backbone_query == backbone) & (pass_classifier_query == pass_classifier) & (lr_query <= 1.1 * lr) & (lr_query >= 0.9 * lr)
+            )
 
     mixer_experiments = api.query(
         workspace=WORKSPACE_NAME,
         project_name=project_name,
-        query=(
-            (backbone_query == backbone) & (pass_classifier_query == pass_classifier) & (lr_query <= 1.1 * lr) & (lr_query >= 0.9 * lr)
-        )
+        query=query
     )
 
     mixer_experiments
@@ -137,7 +141,11 @@ def plot_approximated_forgettings(
             print(steps)
             steps = steps[:-1]
             values = values[:-1]
-        assert all((s == steps[0]).all() for s in steps)
+        if not allow_inconsistent_steps:
+            try:
+                assert all((s == steps[0]).all() for s in steps), [s.shape for s in steps]
+            except:
+                assert False,[s.shape for s in steps]
 
         all_metrics[name]['step'] = steps[0]
         all_metrics[name]['value'] = np.array(values)
@@ -158,7 +166,7 @@ def plot_approximated_forgettings(
         name_second_forgetting: '2nd-order',
     }
 
-    plt.figure(figsize=(6,8))
+    plt.figure(figsize=(6,4))
     max_steps = []
     plt.axhline(0, color='gray', linestyle='--', linewidth=1)
     for name, dict_tuple in all_metrics.items():

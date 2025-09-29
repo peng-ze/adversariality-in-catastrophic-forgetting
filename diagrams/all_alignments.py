@@ -1,34 +1,50 @@
 from alignment import plot_alignment, separate_legend
+from styles import block_depth_to_layer_depth
 
 def main():
     label_size = 24
     linewidth = 6
 
-    # separate_legend('outputs/main/cdf/legend.pdf')
+    for block_depth in [0,1, 2, 3, 4]:
+        layer_depth = block_depth_to_layer_depth(block_depth)
+        wd = 0.001 if block_depth < 4 else 0.0001
+        plot_alignment(
+            data_root=f'/home/pz/hellway/libcontinual/output/dln/whitened_1_rank10/base_lr1e-1_lr0.5_base_wd1e-3_wd{wd}_depth{block_depth}_1',
+            output_path=f'outputs/main/cdf/dln_{layer_depth}.pdf',
+            compared_points=[0.05, 0.20, 0.40],
+            has_x_label=False,
+            has_y_label=False,
+            label_size=label_size,
+            linewidth=linewidth,
+            x_limit_right=5,
+            x_limit_left=-2
+        )
 
-    # plot_alignment(
-        # data_root='/home/pz/hellway/libcontinual/output/cv/mixer/lr1e-2_PassClassifier_false_1',
-        # output_path='outputs/main/cdf/mixer.pdf',
-        # compared_points=[0.03, 0.10],
-        # has_x_label=False,
-        # has_y_label=False,
-        # label_size=label_size,
-        # linewidth=linewidth,
-        # x_limit_right=3,
-        # x_limit_left=-1.0
-    # )
+    separate_legend('outputs/main/cdf/legend.pdf')
 
-    # plot_alignment(
-        # data_root='/home/pz/hellway/libcontinual/output/cv/vit_small/lr1e-2_PassClassifier_false_1',
-        # output_path='outputs/main/cdf/vit_small.pdf',
-        # compared_points=[0.03, 0.10],
-        # has_x_label=True,
-        # has_y_label=False,
-        # label_size=label_size,
-        # linewidth=linewidth,
-        # x_limit_right=8.0,
-        # x_limit_left=-2
-    # )
+    plot_alignment(
+        data_root='/home/pz/hellway/libcontinual/output/cv/mixer/lr1e-2_PassClassifier_false_1',
+        output_path='outputs/main/cdf/mixer.pdf',
+        compared_points=[0.03, 0.10],
+        has_x_label=False,
+        has_y_label=False,
+        label_size=label_size,
+        linewidth=linewidth,
+        x_limit_right=3,
+        x_limit_left=-1.0
+    )
+
+    plot_alignment(
+        data_root='/home/pz/hellway/libcontinual/output/cv/vit_small/lr1e-2_PassClassifier_false_1',
+        output_path='outputs/main/cdf/vit_small.pdf',
+        compared_points=[0.03, 0.10],
+        has_x_label=True,
+        has_y_label=False,
+        label_size=label_size,
+        linewidth=linewidth,
+        x_limit_right=8.0,
+        x_limit_left=-2
+    )
 
     plot_alignment(
         data_root='/home/pz/hellway/libcontinual/output/cv/resnet18/lr1e-3_PassClassifier_false_1',
