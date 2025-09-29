@@ -11,10 +11,12 @@
     },
     "cSpell.words": [
         "allweights",
+        "approxnull",
         "backnorm",
         "batchnorms",
         "bnlr",
         "bufs",
+        "catastrophicity",
         "datalist",
         "denman",
         "dmlp",
@@ -29,6 +31,13 @@
         "hstack",
         "igpid",
         "inds",
+        "Intriguingtrue",
+        "invtop",
+        "ksize",
+        "KVRes",
+        "lccc",
+        "lcccccc",
+        "lccccccccc",
         "invtop",
         "ksize",
         "KVRes",
@@ -40,20 +49,27 @@
         "newloss",
         "newparam",
         "newtask",
+        "NSCL",
         "nuclearnorm",
         "oldhessian",
         "oldloss",
         "oldparam",
         "oldtask",
         "othogonal",
+        "partialfrac",
+        "randrot",
         "regcoef",
         "REMEZ",
         "rescalar",
         "Rfix",
         "rtol",
+        "sampleinput",
+        "samplelabel",
         "smid",
+        "spectrallone",
         "STRINGFIED",
         "stringfy",
+        "substack",
         "sval",
         "svdlr",
         "symmatmul",
@@ -62,9 +78,11 @@
         "texcl",
         "thmstyleone",
         "thres",
+        "tightbound",
         "TRGP",
         "wdecay",
         "tstart",
+        "vecperturbation",
         "wdecay",
         "xtest",
         "ytest"
@@ -75,5 +93,22 @@
     },
     "search.exclude": {
         "manuscript/**": true
-    }
+    },
+    "latex-workshop.latex.recipes": [
+        {
+            "name": "pdflatex",
+            "tools": [
+                "pdflatex",
+            ]
+        },
+        {
+            "name": "pdflatex -> bibtex -> pdflatex * 2",
+            "tools": [
+                "pdflatex",
+                "bibtex",
+                "pdflatex",
+                "pdflatex"
+            ]
+        },
+    ]
 }
