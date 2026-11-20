@@ -32,6 +32,19 @@ bash scripts/random_rotate_dln_alignment_phase_transition.sh
 ```
 
 
+### Plotting
+
+After running the above experiment codes, use the following commands to generate the figures used in the paper:
+```bash
+cd diagrams2
+bash replot.sh
+```
+Internet connection and `comet` login is required to download metrics recorded in experiments.
+
+Plotting results can be found under `diagrams2/outputs`.
+
+
+
 ## Mitigations
 
 ### AdamNSCL
