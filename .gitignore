@@ -18,3 +18,10 @@ log
 .DS_Store
 jobs
 *.pth
+diagrams2/outputs/
+diagrams/outputs/
+manuscript/
+slides
+!***/.gitkeep
+diagrams/outputs/***/*.pdf
+diagrams/outputs/***/*.png
