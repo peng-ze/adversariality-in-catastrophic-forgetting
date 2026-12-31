@@ -2,9 +2,17 @@
 
 ## Dependencies
 
+Use
+```bash
+git clone --recursive git@github.com:peng-ze/adversariality-in-catastrophic-forgetting.git
+```
+to clone along with all submodules.
+
+Then use
 ```bash
 pip install -r requirements.txt
 ```
+to install all dependencies.
 
 Register an account at [CometML](https://www.comet.com) and log in locally:
 ```bash
