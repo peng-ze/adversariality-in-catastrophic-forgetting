@@ -36,7 +36,7 @@ bash scripts/random_rotate_dln_alignment_phase_transition.sh
 
 After running the above experiment codes, use the following commands to generate the figures used in the paper:
 ```bash
-cd diagrams2
+cd diagrams3
 bash replot.sh
 ```
 Internet connection and `comet` login is required to download metrics recorded in experiments.
@@ -121,3 +121,7 @@ SUFFIX=baseline bash scripts/TinyImageNet_fullSGP_no_keylayers_run.sh --model_we
 SUFFIX=spectral_reg bash scripts/TinyImageNet_fullSGP_no_keylayers_run.sh --no-backward_transform 
 SUFFIX=backGP BACKWARD_RATIO=0.75 bash scripts/TinyImageNet_fullSGP_no_keylayers_run.sh --backward_transform 
 ```
+
+## Experiments for Multi-Step Training and Higher-Order Alignment
+
+See `multi_step/` and `higher_orders/` and `README.md` files under these directories.
