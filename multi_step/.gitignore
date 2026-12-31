@@ -1,0 +1,12 @@
+*.log
+/log
+.vscode
+__pycache__
+hessian_spectrum.jpg
+.cometml-runs
+*.pth
+output
+gaussian_higher_order_results
+/data/
+/results/
+/.mplconfig/

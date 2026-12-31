@@ -1,0 +1,132 @@
+# Final DLN protocol: original Trainer, fixed old-task weight decay, opt-in local diagnostics.
+includes:
+- headers/data.yaml
+- headers/device.yaml
+- headers/model.yaml
+- headers/optimizer.yaml
+- backbones/resnet12.yaml
+tasks:
+  mnist:
+    input_type: CV
+    output_type: classification
+    data_root: ./data
+    increment_type: domain
+    num_classes: 784
+    task_num: 2
+    init_cls_num: 10
+    inc_cls_num: 10
+    batch_size: 512
+    validation_size: 384
+    predefined_class_map_index: 0
+    whitened: true
+    target_scaling: 1.0
+    rank: 10
+image_size: 28
+save_path: ./
+inc_random_rotate: false
+inc_random_rotate_patch_size: 28
+inc_random_rotate_strength: 1.0
+inc_phi_scaling: false
+spectrum_plot_freq: 20
+init_epoch: 200
+epoch: 1
+step_per_epoch: 200
+device_ids: 0
+inc_step: 8000
+inc_step_controls_epochs: 1
+approximation_freq: 1
+n_gpu: 1
+val_per_epoch: 100000
+fast: true
+orthogonal_initialization: false
+default_dtype: float
+binomial_per_epoch: -1
+binomial_histogram_threshold: 1.0e-06
+rezero_freq: -1
+rezero_initialization: 0.0
+input_embedding_initialization_scaling: 1.0
+alignment_per_epoch: -1
+initialization_scaling: 1.0
+xavier_initialization: true
+theoretical_alignment_per_step: 0
+single_step_theoretical_forgetting: 0
+no_theoretical_alignment: 1
+optimizer:
+  name: SGD
+  kwargs:
+    lr: 0.5
+    inc_lr: 0.1
+    init_weight_decay: 0.001
+    inc_weight_decay: 0.0
+    momentum: 0.0
+lr_scheduler:
+  name: StepLR
+  kwargs:
+    gamma: 0.5
+    step_size: 1000
+backbone:
+  name: mixer_small
+  kwargs:
+    args:
+      dataset: mnist
+    dim: 784
+    image_size: 28
+    patch_size: 28
+    always_training_bn: true
+    make_activation: nn.Identity
+    make_normalization: nn.Identity
+    make_skip_connection: IdentitySkipConnection
+    expansion_factor_token: 1.0
+    no_patch_mixer: true
+    hidden_layers_only: false
+    without_bias: true
+    depth: 4
+buffer:
+  name: LinearBuffer
+  kwargs:
+    buffer_size: 0
+    batch_size: 32
+    strategy: random
+classifier:
+  name: DLNFinetune
+  kwargs:
+    feat_dim: 784
+    identical_classifier_initialization: false
+    pass_classifier: true
+    share_classifier: 1
+    label_smoothing: 0.0
+    loss_fn: MSEClassificationLoss
+    hidden_layers_only: false
+    loss_args:
+      target_scaling: 1.0
+    no_classifier: false
+    full_batch: 1
+    stable_quadratic: 1
+    principal_start_step: 0
+    update_constraint: none
+    constraint_start_step: 0
+dump_path: null
+local_log_dir: null
+dln_output: null
+dln_diagnostic_steps: ''
+dln_data_cache: null
+dln_old_checkpoint: null
+dln_save_old_checkpoint: null
+dln_stop_after_old: 0
+dln_new_seed: 11100
+dln_spectrum_scale: 1.0
+dln_spectrum_power: 1.0
+dln_rotation_angle: -1.0
+dln_principal_rotation_angle: 0.0
+dln_principal_partner: 1
+dln_selected_spectrum_scale: 1.0
+dln_channel_scales: ''
+dln_task: rotated
+dln_extra_mode_scale: 1.5
+dln_nn_rank: 0
+dln_nn_scale: 0.1
+actual_forgetting_per_step: 0
+seed: 1
+
+# Dense early recording is shared by every depth, rank, and method.
+dln_dense_steps: 200

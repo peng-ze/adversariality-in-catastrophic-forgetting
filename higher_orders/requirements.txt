@@ -1,0 +1,17 @@
+# Install torch and torchvision from the official selector for your CUDA driver.
+comet-ml
+datasets
+diffdist==0.1
+einops
+matplotlib
+mlp-mixer-pytorch
+numpy
+pandas
+Pillow
+PyYAML
+PyHessian
+reloading
+scikit-learn
+scipy
+tqdm
+transformers

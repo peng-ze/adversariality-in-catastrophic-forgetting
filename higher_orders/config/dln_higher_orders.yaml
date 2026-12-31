@@ -1,0 +1,27 @@
+# Override for the higher-order shell launcher (it expands nested kwargs).
+# The higher-order launcher uses the original Whitener; keep cache controls off.
+dln_uniform_phi: 0
+dln_old_decay_switch_epoch: 0  # disabled; N means switch after N complete epochs
+dln_old_final_weight_decay: 0.0001
+tasks:
+  mnist:
+    uniform_phi: true
+includes:
+- dln_ready.yaml
+backbone:
+  kwargs:
+    depth: 1.0  # float CLI type permits half blocks, hence odd actual depths
+classifier:
+  name: HigherOrderAlignmentRecordedFinetune
+  kwargs:
+    average_new_tasks: 1
+    new_task_samples: 512
+    higher_order_seed: 11100
+    measurement_dir: null
+    p_max: 12
+    trace_max_steps: 512
+    trace_min_steps: 1
+    trace_batch_size: 8
+    trace_absolute: false
+    trace_include_factorial: true
+    frozen_head: false

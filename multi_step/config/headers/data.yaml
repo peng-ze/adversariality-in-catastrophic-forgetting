@@ -1,0 +1,5 @@
+data_root: ../data/cifar100
+image_size: 32
+pin_memory: True
+augment: True
+workers: 8
